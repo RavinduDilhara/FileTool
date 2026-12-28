@@ -24,6 +24,7 @@ export type IconName =
   | "RotateCw"
   | "Scaling"
   | "Scissors"
+  | "SquarePen"
   | "Sheet"
   | "Table"
   | "Trash2"

@@ -228,3 +228,188 @@ export function dragRect(
 function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), Math.max(min, max));
 }
+
+/**
+ * A single point in displayed space mapped into user space.
+ *
+ * `placeOnPage` is enough for anything pdf-lib can draw with a `rotate`
+ * option, but freehand ink and ellipses have no such option: every vertex has
+ * to be mapped itself. The four cases are the same derivation as
+ * `placeOnPage`, which maps a box by mapping its bottom-left corner - so this
+ * is that corner's arithmetic, pulled out and shared rather than copied.
+ */
+export function pointOnPage(
+  point: { x: number; y: number },
+  page: PageBox,
+): { x: number; y: number } {
+  const displayed = displayedSize(page);
+  const dx = point.x * displayed.width;
+  // Displayed space with a BOTTOM-left origin, still on the rotated page.
+  const dy = displayed.height - point.y * displayed.height;
+
+  switch (page.rotation) {
+    case 0:
+      return { x: dx, y: dy };
+    case 90:
+      return { x: displayed.height - dy, y: dx };
+    case 180:
+      return { x: displayed.width - dx, y: displayed.height - dy };
+    case 270:
+      return { x: dy, y: displayed.width - dx };
+  }
+}
+
+/**
+ * Where an item's own 0..1 local coordinates land on the page.
+ *
+ * Ink strokes are stored local to their box, which is what makes dragging and
+ * resizing a scribble work with exactly the same code as dragging a
+ * signature: the box moves, the stroke follows.
+ */
+export function localPointOnPage(
+  local: { x: number; y: number },
+  box: NormalisedRect,
+  page: PageBox,
+): { x: number; y: number } {
+  return pointOnPage(
+    {
+      x: box.x + local.x * box.width,
+      y: box.y + local.y * box.height,
+    },
+    page,
+  );
+}
+
+/** Half-extents of a box in USER space - rotation swaps the two axes. */
+export function userExtents(
+  rect: NormalisedRect,
+  page: PageBox,
+): { xScale: number; yScale: number } {
+  const displayed = displayedSize(page);
+  const w = (rect.width * displayed.width) / 2;
+  const h = (rect.height * displayed.height) / 2;
+  return page.rotation % 180 === 0
+    ? { xScale: w, yScale: h }
+    : { xScale: h, yScale: w };
+}
+
+/**
+ * Greedy word wrap to a pixel width.
+ *
+ * Notes and stamps hold a sentence rather than a label, and a sentence that
+ * silently ran off the right edge of its box would be worse than a small one.
+ * A word longer than the whole line (a URL, a hash) is broken by character
+ * rather than left to overflow.
+ */
+export function wrapText(
+  text: string,
+  maxWidth: number,
+  measure: (value: string) => number,
+): string[] {
+  const lines: string[] = [];
+
+  for (const paragraph of text.split(/\r?\n/)) {
+    let line = "";
+
+    for (const word of paragraph.split(/\s+/).filter((w) => w.length > 0)) {
+      const candidate = line.length === 0 ? word : `${line} ${word}`;
+      if (measure(candidate) <= maxWidth || line.length === 0) {
+        // A single word wider than the box still has to go somewhere; break
+        // it rather than emit a line that overflows.
+        if (line.length === 0 && measure(word) > maxWidth) {
+          const pieces = breakWord(word, maxWidth, measure);
+          lines.push(...pieces.slice(0, -1));
+          line = pieces.at(-1) ?? "";
+          continue;
+        }
+        line = candidate;
+      } else {
+        lines.push(line);
+        line = word;
+      }
+    }
+
+    lines.push(line);
+  }
+
+  return lines;
+}
+
+function breakWord(
+  word: string,
+  maxWidth: number,
+  measure: (value: string) => number,
+): string[] {
+  const pieces: string[] = [];
+  let piece = "";
+
+  for (const char of word) {
+    if (piece.length > 0 && measure(piece + char) > maxWidth) {
+      pieces.push(piece);
+      piece = char;
+    } else {
+      piece += char;
+    }
+  }
+
+  pieces.push(piece);
+  return pieces;
+}
+
+/**
+ * Undo a preview rotation applied with a CSS transform.
+ *
+ * The editor stores every placement against the page's OWN orientation, but
+ * shows the page turned by however much the user has rotated it. Without
+ * these two, dragging anything on a rotated page moves it sideways - and the
+ * bug only appears after someone presses rotate, which is exactly the kind of
+ * thing that ships.
+ *
+ * `u`/`v` are 0..1 within the rotated box as it appears on screen.
+ */
+export function unrotatePoint(
+  u: number,
+  v: number,
+  rotation: PageRotation,
+): { x: number; y: number } {
+  switch (rotation) {
+    case 0:
+      return { x: u, y: v };
+    case 90:
+      return { x: v, y: 1 - u };
+    case 180:
+      return { x: 1 - u, y: 1 - v };
+    case 270:
+      return { x: 1 - v, y: u };
+  }
+}
+
+/**
+ * The same inverse for a DELTA rather than a point.
+ *
+ * A vector has no origin to flip about, so this is the plain inverse
+ * rotation - and the axes are normalised by the unrotated page, which is why
+ * the two cannot share an implementation.
+ */
+export function unrotateDelta(
+  screen: { x: number; y: number },
+  rotation: PageRotation,
+  /** Size of the page as DISPLAYED, in pixels. */
+  displayed: { width: number; height: number },
+): { x: number; y: number } {
+  // Screen pixels into the page's own axes, still in pixels.
+  const local =
+    rotation === 0
+      ? { x: screen.x, y: screen.y }
+      : rotation === 90
+        ? { x: screen.y, y: -screen.x }
+        : rotation === 180
+          ? { x: -screen.x, y: -screen.y }
+          : { x: -screen.y, y: screen.x };
+
+  // The unrotated page's pixel size: a quarter turn swaps the axes.
+  const width = rotation % 180 === 0 ? displayed.width : displayed.height;
+  const height = rotation % 180 === 0 ? displayed.height : displayed.width;
+
+  return { x: width === 0 ? 0 : local.x / width, y: height === 0 ? 0 : local.y / height };
+}

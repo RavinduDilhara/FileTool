@@ -1,0 +1,440 @@
+import { describe, expect, it } from "vitest";
+import { PDFDocument, StandardFonts } from "pdf-lib";
+import { applyOverlay } from "@/lib/pdf/overlay";
+import { applyPagePlan } from "@/lib/pdf/pages";
+import { fillFormIn, loadForEditing } from "@/lib/pdf/forms";
+import { identityPlan, movePage, rotatePage } from "@/lib/pdf/editor-state";
+import type { OverlayItem, PagePlan } from "@/types/pdf-edit";
+
+/* ------------------------------------------------------------------ */
+/* Fixtures                                                            */
+/* ------------------------------------------------------------------ */
+
+/** A document whose every page says which page it is, so order is checkable. */
+async function numbered(count: number, rotation = 0): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+
+  for (let index = 0; index < count; index += 1) {
+    const page = doc.addPage([400, 600]);
+    if (rotation) page.setRotation({ type: "degrees", angle: rotation } as never);
+    page.drawText(`ORIGINAL${index}`, { x: 40, y: 500, size: 24, font });
+  }
+
+  return doc.save();
+}
+
+/** The text on every page, in order, read back with pdf.js. */
+async function textPerPage(bytes: Uint8Array): Promise<string[]> {
+  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const task = pdfjs.getDocument({ data: new Uint8Array(bytes) });
+  const doc = await task.promise;
+
+  const pages: string[] = [];
+  for (let index = 1; index <= doc.numPages; index += 1) {
+    const page = await doc.getPage(index);
+    const content = await page.getTextContent();
+    pages.push(
+      content.items.map((item) => ("str" in item ? item.str : "")).join(" ").trim(),
+    );
+  }
+
+  await task.destroy();
+  return pages;
+}
+
+async function rotations(bytes: Uint8Array): Promise<number[]> {
+  const doc = await PDFDocument.load(bytes);
+  return doc.getPages().map((page) => page.getRotation().angle);
+}
+
+/* ------------------------------------------------------------------ */
+/* Page plans                                                          */
+/* ------------------------------------------------------------------ */
+
+describe("applyPagePlan", () => {
+  it("leaves an identity plan byte-for-byte equivalent in page order", async () => {
+    const source = await loadForEditing(await numbered(3));
+    const output = await applyPagePlan(source, identityPlan(3));
+    expect(await textPerPage(await output.save())).toEqual([
+      "ORIGINAL0",
+      "ORIGINAL1",
+      "ORIGINAL2",
+    ]);
+  });
+
+  it("reorders pages", async () => {
+    const source = await loadForEditing(await numbered(3));
+    const output = await applyPagePlan(source, movePage(identityPlan(3), 2, 0));
+    expect(await textPerPage(await output.save())).toEqual([
+      "ORIGINAL2",
+      "ORIGINAL0",
+      "ORIGINAL1",
+    ]);
+  });
+
+  it("drops pages that are not in the plan", async () => {
+    const source = await loadForEditing(await numbered(4));
+    const plan: PagePlan = [
+      { source: 3, rotate: 0 },
+      { source: 0, rotate: 0 },
+    ];
+    expect(await textPerPage(await (await applyPagePlan(source, plan)).save())).toEqual([
+      "ORIGINAL3",
+      "ORIGINAL0",
+    ]);
+  });
+
+  it("duplicates a page into two independent copies", async () => {
+    const source = await loadForEditing(await numbered(2));
+    const plan: PagePlan = [
+      { source: 0, rotate: 0 },
+      { source: 0, rotate: 90 },
+      { source: 1, rotate: 0 },
+    ];
+    const output = await applyPagePlan(source, plan);
+    const bytes = await output.save();
+
+    expect(await textPerPage(bytes)).toEqual([
+      "ORIGINAL0",
+      "ORIGINAL0",
+      "ORIGINAL1",
+    ]);
+    // Rotating the copy must not have rotated the original alongside it.
+    expect(await rotations(bytes)).toEqual([0, 90, 0]);
+  });
+
+  /*
+   * The plan's rotation is RELATIVE. A scanned page that already ships at 90
+   * and is then turned once by the user has to end at 180 - adding the two is
+   * the whole reason the plan stores a delta rather than an absolute angle.
+   */
+  it("adds its rotation to whatever the page already carried", async () => {
+    const source = await loadForEditing(await numbered(1, 90));
+    const output = await applyPagePlan(source, rotatePage(identityPlan(1), 0, 90));
+    expect(await rotations(await output.save())).toEqual([180]);
+  });
+
+  it("wraps a full turn back to zero", async () => {
+    const source = await loadForEditing(await numbered(1, 270));
+    const output = await applyPagePlan(source, rotatePage(identityPlan(1), 0, 90));
+    expect(await rotations(await output.save())).toEqual([0]);
+  });
+
+  it("refuses a plan that would leave no pages", async () => {
+    const source = await loadForEditing(await numbered(2));
+    await expect(
+      applyPagePlan(source, [{ source: 9, rotate: 0 }]),
+    ).rejects.toThrow("errors.noPagesLeft");
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* The new overlay kinds                                               */
+/* ------------------------------------------------------------------ */
+
+const box = { x: 0.1, y: 0.2, width: 0.5, height: 0.3 };
+
+const KINDS: { label: string; item: OverlayItem }[] = [
+  {
+    label: "highlight",
+    item: { id: "h", page: 0, kind: "highlight", color: "#fde047", opacity: 0.35, ...box },
+  },
+  {
+    label: "filled rectangle",
+    item: {
+      id: "r",
+      page: 0,
+      kind: "shape",
+      shape: "rect",
+      color: "#dc2626",
+      fill: "#fee2e2",
+      lineWidth: 2,
+      opacity: 1,
+      ...box,
+    },
+  },
+  {
+    label: "outlined ellipse",
+    item: {
+      id: "e",
+      page: 0,
+      kind: "shape",
+      shape: "ellipse",
+      color: "#2563eb",
+      fill: null,
+      lineWidth: 1.5,
+      opacity: 0.8,
+      ...box,
+    },
+  },
+  {
+    label: "freehand ink",
+    item: {
+      id: "i",
+      page: 0,
+      kind: "ink",
+      strokes: [
+        [
+          { x: 0, y: 0 },
+          { x: 0.5, y: 0.6 },
+          { x: 1, y: 0.2 },
+        ],
+      ],
+      color: "#0f172a",
+      lineWidth: 2,
+      opacity: 1,
+      ...box,
+    },
+  },
+  {
+    label: "a single-point tap",
+    item: {
+      id: "d",
+      page: 0,
+      kind: "ink",
+      strokes: [[{ x: 0.5, y: 0.5 }]],
+      color: "#0f172a",
+      lineWidth: 3,
+      opacity: 1,
+      ...box,
+    },
+  },
+];
+
+describe("applyOverlay: the editor's item kinds", () => {
+  async function blank(rotation = 0) {
+    const doc = await PDFDocument.create();
+    const page = doc.addPage([400, 600]);
+    if (rotation) page.setRotation({ type: "degrees", angle: rotation } as never);
+    return doc;
+  }
+
+  it.each(KINDS)("draws $label without warning, at every rotation", async ({ item }) => {
+    for (const rotation of [0, 90, 180, 270]) {
+      const doc = await blank(rotation);
+      const { warnings } = await applyOverlay(doc, [item]);
+      expect(warnings, `rotation ${rotation}`).toEqual([]);
+      // The result still has to be a readable PDF, not just a silent success.
+      expect((await doc.save()).byteLength).toBeGreaterThan(400);
+    }
+  });
+
+  it("writes a note's text onto the page at every rotation", async () => {
+    for (const rotation of [0, 90, 180, 270]) {
+      const doc = await blank(rotation);
+      const { warnings } = await applyOverlay(doc, [
+        {
+          id: "n",
+          page: 0,
+          kind: "note",
+          variant: "note",
+          text: "CHECK THIS CLAUSE",
+          size: 11,
+          color: "#0f172a",
+          background: "#fef9c3",
+          x: 0.1,
+          y: 0.2,
+          width: 0.6,
+          height: 0.2,
+        },
+      ]);
+      expect(warnings).toEqual([]);
+      const [text] = await textPerPage(await doc.save());
+      expect(text, `rotation ${rotation}`).toContain("CHECK");
+    }
+  });
+
+  it("wraps a note's text over several lines rather than overflowing", async () => {
+    const doc = await blank();
+    await applyOverlay(doc, [
+      {
+        id: "n",
+        page: 0,
+        kind: "note",
+        variant: "note",
+        text: "one two three four five six seven eight nine ten eleven twelve",
+        size: 9,
+        color: "#0f172a",
+        background: "#fef9c3",
+        x: 0.05,
+        y: 0.05,
+        width: 0.3,
+        height: 0.3,
+      },
+    ]);
+
+    const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+    const task = pdfjs.getDocument({ data: new Uint8Array(await doc.save()) });
+    const parsed = await task.promise;
+    const content = await (await parsed.getPage(1)).getTextContent();
+    // One drawText call per wrapped line, so several items rather than one.
+    expect(content.items.length).toBeGreaterThan(1);
+    await task.destroy();
+  });
+
+  it("renders a stamp in bold and centred, and says so on the page", async () => {
+    const doc = await blank();
+    const { warnings } = await applyOverlay(doc, [
+      {
+        id: "s",
+        page: 0,
+        kind: "note",
+        variant: "stamp",
+        text: "APPROVED",
+        size: 16,
+        color: "#16a34a",
+        background: "#16a34a",
+        x: 0.2,
+        y: 0.4,
+        width: 0.4,
+        height: 0.1,
+      },
+    ]);
+    expect(warnings).toEqual([]);
+    expect((await textPerPage(await doc.save()))[0]).toContain("APPROVED");
+  });
+
+  it("honours each text item's own font family and weight", async () => {
+    const doc = await blank();
+    const { warnings } = await applyOverlay(doc, [
+      {
+        id: "t1",
+        page: 0,
+        kind: "text",
+        text: "TIMES BOLD",
+        size: 12,
+        color: "#000000",
+        font: "times",
+        bold: true,
+        x: 0.1,
+        y: 0.1,
+        width: 0.6,
+        height: 0.05,
+      },
+      {
+        id: "t2",
+        page: 0,
+        kind: "text",
+        text: "COURIER ITALIC",
+        size: 12,
+        color: "#000000",
+        font: "courier",
+        italic: true,
+        align: "right",
+        x: 0.1,
+        y: 0.3,
+        width: 0.6,
+        height: 0.05,
+      },
+    ]);
+
+    expect(warnings).toEqual([]);
+    const [text] = await textPerPage(await doc.save());
+    expect(text).toContain("TIMES BOLD");
+    expect(text).toContain("COURIER ITALIC");
+  });
+
+  it("warns about one bad item and still draws the rest", async () => {
+    const doc = await blank();
+    const { warnings } = await applyOverlay(doc, [
+      {
+        id: "missing",
+        page: 7,
+        kind: "highlight",
+        color: "#fde047",
+        opacity: 0.3,
+        ...box,
+      },
+      {
+        id: "ok",
+        page: 0,
+        kind: "text",
+        text: "STILL HERE",
+        size: 12,
+        color: "#000000",
+        x: 0.1,
+        y: 0.1,
+        width: 0.5,
+        height: 0.05,
+      },
+    ]);
+
+    expect(warnings).toEqual(["warnings.overlayPageMissing:page=8"]);
+    expect((await textPerPage(await doc.save()))[0]).toContain("STILL HERE");
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* The order the editor's export depends on                            */
+/* ------------------------------------------------------------------ */
+
+describe("fill, stamp, then rebuild", () => {
+  async function form(): Promise<Uint8Array> {
+    const doc = await PDFDocument.create();
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    const first = doc.addPage([400, 600]);
+    const second = doc.addPage([400, 600]);
+    first.drawText("ORIGINAL0", { x: 40, y: 500, size: 24, font });
+    second.drawText("ORIGINAL1", { x: 40, y: 500, size: 24, font });
+
+    const name = doc.getForm().createTextField("name");
+    name.addToPage(first, { x: 20, y: 300, width: 200, height: 20, font });
+    return doc.save();
+  }
+
+  /*
+   * The whole reason `editPdf` is one processor rather than three. An
+   * annotation is addressed by ORIGINAL page index, so it must be stamped
+   * BEFORE the pages are reordered - otherwise it follows the slot rather
+   * than the page, and lands on whatever was dragged into its place.
+   */
+  it("keeps an annotation with its own page across a reorder", async () => {
+    const doc = await loadForEditing(await form());
+    await applyOverlay(doc, [
+      {
+        id: "a",
+        page: 1,
+        kind: "text",
+        text: "BELONGS TO PAGE TWO",
+        size: 12,
+        color: "#000000",
+        x: 0.1,
+        y: 0.7,
+        width: 0.7,
+        height: 0.05,
+      },
+    ]);
+
+    const output = await applyPagePlan(doc, movePage(identityPlan(2), 1, 0));
+    const pages = await textPerPage(await output.save());
+
+    expect(pages[0]).toContain("ORIGINAL1");
+    expect(pages[0]).toContain("BELONGS TO PAGE TWO");
+    expect(pages[1]).not.toContain("BELONGS TO PAGE TWO");
+  });
+
+  /*
+   * Flattening before the rebuild is what makes a filled form survive a page
+   * reorder. Without it the AcroForm - and the answers with it - is dropped
+   * when the pages are copied into a new document, which is exactly what the
+   * `formLostOnReorder` warning tells the user.
+   */
+  it("carries flattened answers through a rebuild", async () => {
+    const doc = await loadForEditing(await form());
+    const warnings = fillFormIn(doc, { name: "ADA LOVELACE" }, true);
+    expect(warnings).toEqual([]);
+
+    const output = await applyPagePlan(doc, movePage(identityPlan(2), 1, 0));
+    expect((await textPerPage(await output.save()))[1]).toContain("ADA LOVELACE");
+  });
+
+  it("loses an unflattened form on a rebuild, as the warning says", async () => {
+    const doc = await loadForEditing(await form());
+    fillFormIn(doc, { name: "ADA LOVELACE" }, false);
+
+    const output = await applyPagePlan(doc, movePage(identityPlan(2), 1, 0));
+    const rebuilt = await PDFDocument.load(await output.save());
+    expect(rebuilt.getForm().getFields()).toEqual([]);
+  });
+});

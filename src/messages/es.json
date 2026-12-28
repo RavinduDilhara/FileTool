@@ -76,7 +76,8 @@
     "next": "Siguiente",
     "clear": "Borrar",
     "text": "Texto",
-    "fontSize": "Tamaño"
+    "fontSize": "Tamaño",
+    "close": "Cerrar"
   },
   "progress": {
     "readingFile": "Leyendo el archivo…",
@@ -96,7 +97,8 @@
     "decoding": "Descodificando…",
     "batchItem": "Procesando “{name}” ({current} de {total})…",
     "fillingFields": "Rellenando campos…",
-    "placingItems": "Colocando elementos…"
+    "placingItems": "Colocando elementos…",
+    "arrangingPages": "Ordenando las páginas…"
   },
   "settings": {
     "addBookmarkPerFile": {
@@ -256,6 +258,10 @@
     "pdfEdit": {
       "title": "Cómo editar un PDF aquí",
       "body": "Selecciona tu archivo: se abre en tu navegador y no se sube nada. En un formulario rellenable, cada campo se lee del documento y se muestra como una entrada normal. Para firmar, dibuja tu firma una vez y arrástrala a la página; añade texto o la fecha de hoy del mismo modo. Pulsa Convertir para guardar un PDF nuevo."
+    },
+    "pdfEditor": {
+      "title": "Cómo editar un PDF",
+      "body": "Elija su archivo y se abrirá en su navegador — no se sube nada. Tome una herramienta de la barra: escribir texto, dibujar con el lápiz, resaltar un párrafo, poner una nota o un sello, o dibujar su firma una vez y colocarla. El panel de páginas sirve para reordenar, girar, duplicar o eliminar páginas, y la pestaña «Campos del formulario» para rellenar lo que pida el documento. Deshacer retira cualquier paso. Pulse Convertir para descargar el PDF editado."
     }
   },
   "warnings": {
@@ -270,7 +276,9 @@
     "visualSignatureOnly": "Esto coloca una imagen de tu firma en la página. No es una firma digital criptográfica.",
     "overlayPageMissing": "La página {page} no está en este documento, así que se omitió un elemento.",
     "overlayImageFailed": "No se pudo añadir una imagen de firma.",
-    "overlayTextFailed": "No se pudo añadir parte del texto: puede contener caracteres no admitidos."
+    "overlayTextFailed": "No se pudo añadir parte del texto: puede contener caracteres no admitidos.",
+    "overlayShapeFailed": "No se pudo dibujar una forma y se omitió.",
+    "formLostOnReorder": "Se reordenaron las páginas, por lo que el formulario ya no es rellenable. Marque «Aplanar» para fijar sus respuestas en la página."
   },
   "errors": {
     "noFileSelected": "Selecciona un archivo para continuar.",
@@ -303,7 +311,8 @@
     "unknown": "Algo salió mal. {detail}",
     "zipFailed": "No se pudo crear el archivo ZIP.",
     "zipEmpty": "No hay nada que poner en un ZIP.",
-    "nothingToPlace": "Añade una firma, texto o una fecha antes de guardar."
+    "nothingToPlace": "Añade una firma, texto o una fecha antes de guardar.",
+    "noPagesLeft": "No queda ninguna página que guardar."
   },
   "categories": {
     "pdf": {
@@ -458,6 +467,10 @@
     "signPdf": {
       "title": "Firmar PDF",
       "description": "Dibuja tu firma, colócala donde quieras y añade texto o una fecha."
+    },
+    "pdfEditor": {
+      "title": "Editor de PDF",
+      "description": "Rellene formularios, firme, resalte, dibuje, añada texto y reordene páginas — todo en un mismo editor."
     }
   },
   "faq": {
@@ -532,6 +545,57 @@
       "a3": "Fija tus respuestas en la página, de modo que los campos dejan de ser editables. Úsalo cuando envíes el formulario terminado. Déjalo desactivado si aún quieres cambiar las respuestas.",
       "q4": "Mi PDF no tiene campos para rellenar.",
       "a4": "Entonces no es un formulario rellenable, sino un documento normal con líneas impresas. Usa Firmar PDF y coloca el texto donde lo necesites."
+    },
+    "pdfEditor": {
+      "q1": "¿Puedo cambiar el texto que ya está en el PDF?",
+      "a1": "No. Un PDF guarda glifos colocados en vez de párrafos editables, y la fuente original suele estar incrustada solo en parte, así que reescribir una palabra no es posible en un navegador. Lo habitual es cubrir el texto antiguo con un rectángulo blanco y colocar texto nuevo encima.",
+      "q2": "¿La firma tiene validez legal?",
+      "a2": "Es una firma visual: una imagen de su firma dibujada en la página, que es lo que piden la mayoría de los documentos. No es una firma digital criptográfica — eso exige una clave privada y un certificado, y este sitio no tiene ningún servidor donde guardarlos.",
+      "q3": "¿Reordenar las páginas borra mis respuestas del formulario?",
+      "a3": "Reconstruir el documento para reordenar sus páginas elimina el formulario interactivo, así que marque antes «Aplanar» en la pestaña de campos. Al aplanar, sus respuestas se dibujan de forma permanente en la página y sobreviven a cualquier cambio de páginas.",
+      "q4": "¿Sale mi archivo de mi ordenador?",
+      "a4": "No. El documento se abre, se edita y se guarda por completo en su navegador. No hay subida, ni servidor, ni copia guardada en ningún sitio."
     }
+  },
+  "editor": {
+    "select": "Seleccionar",
+    "addText": "Añadir texto",
+    "note": "Nota",
+    "stamp": "Sello",
+    "highlight": "Resaltar",
+    "rectangle": "Rectángulo",
+    "ellipse": "Elipse",
+    "draw": "Dibujar",
+    "line": "Línea",
+    "sign": "Firmar",
+    "image": "Imagen",
+    "undo": "Deshacer",
+    "redo": "Rehacer",
+    "zoomIn": "Acercar",
+    "zoomOut": "Alejar",
+    "colour": "Color",
+    "thickness": "Grosor",
+    "fill": "Relleno",
+    "none": "Ninguno",
+    "font": "Fuente",
+    "bold": "Negrita",
+    "italic": "Cursiva",
+    "align": "Alineación",
+    "opacity": "Opacidad",
+    "bringToFront": "Traer al frente",
+    "nothingSelected": "Seleccione algo en la página para cambiar su color, tamaño o texto.",
+    "properties": "Propiedades",
+    "opening": "Abriendo su documento…",
+    "tabAnnotate": "Editar página",
+    "tabForm": "Campos del formulario",
+    "itemCount": "{count, plural, one {# elemento añadido} other {# elementos añadidos}}",
+    "pageLabel": "Página {index}",
+    "rotatePage": "Girar página",
+    "duplicatePage": "Duplicar página",
+    "deletePage": "Eliminar página",
+    "movePageUp": "Subir la página",
+    "movePageDown": "Bajar la página",
+    "stampApproved": "APROBADO",
+    "cannotEditExistingText": "El texto que ya está en el PDF no se puede reescribir. Cúbralo con un rectángulo blanco y añada texto nuevo encima."
   }
 }

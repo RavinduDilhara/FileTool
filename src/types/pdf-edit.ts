@@ -34,45 +34,129 @@ export type FormField = {
 export type FormValues = Record<string, string | boolean | string[]>;
 
 /**
- * A thing stamped on top of a page: a signature, a date, a tick, a note.
+ * A thing stamped on top of a page: a signature, a note, a highlight, a line.
  *
  * Geometry is normalised to the page's DISPLAYED box (0..1, origin top-left,
  * the same convention as the DOM) rather than PDF points. The panel measures
  * in CSS pixels at whatever zoom the user happens to be at, and the processor
- * multiplies back up — so the placement survives a different zoom, and
+ * multiplies back up - so the placement survives a different zoom, and
  * `placeOnPage` is the only code that has to know about PDF's bottom-left
  * origin and page rotation.
+ *
+ * `page` is the index in the ORIGINAL document, never in the reordered
+ * output. The editor lets pages be moved, duplicated and deleted, and an item
+ * that pointed at an output slot would jump to a different page the moment
+ * one was dragged above it. The processor stamps first and reorders second,
+ * so the two features cannot interfere.
  */
+export type OverlayBox = {
+  id: string;
+  /** 0-based, in the ORIGINAL document. */
+  page: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
+/** A freehand stroke: points normalised to the item's OWN box, 0..1. */
+export type InkStroke = { x: number; y: number }[];
+
 export type OverlayItem =
-  | {
-      id: string;
+  | (OverlayBox & {
       kind: "image";
-      /** 0-based. */
-      page: number;
-      x: number;
-      y: number;
-      width: number;
-      height: number;
-      /** PNG bytes: a drawn signature, or an uploaded image. */
+      /** PNG or JPEG bytes: a drawn signature, or an uploaded image. */
       data: Uint8Array;
-    }
-  | {
-      id: string;
+    })
+  | (OverlayBox & {
       kind: "text";
-      page: number;
-      x: number;
-      y: number;
-      width: number;
-      height: number;
       text: string;
       /** Points, in the page's own coordinate space. */
       size: number;
       /** `#rrggbb`. */
       color: string;
-    };
+      /** Helvetica by default; the three standard families are available. */
+      font?: FontFamily;
+      bold?: boolean;
+      italic?: boolean;
+      align?: "left" | "center" | "right";
+    })
+  | (OverlayBox & {
+      kind: "note";
+      /** Wrapped inside the box, over a filled panel. A sticky note, a stamp. */
+      text: string;
+      size: number;
+      color: string;
+      background: string;
+      /** A stamp gets a heavy border and no fill; a note gets the reverse. */
+      variant: "note" | "stamp";
+      font?: FontFamily;
+    })
+  | (OverlayBox & {
+      kind: "highlight";
+      color: string;
+      /** 0..1. Drawn under nothing - PDF has no multiply blend here - so a
+       *  low opacity is what keeps the text underneath readable. */
+      opacity: number;
+    })
+  | (OverlayBox & {
+      kind: "shape";
+      shape: "rect" | "ellipse";
+      /** Border colour. */
+      color: string;
+      /** `null` for an outline only. */
+      fill: string | null;
+      lineWidth: number;
+      opacity: number;
+    })
+  | (OverlayBox & {
+      kind: "ink";
+      /** One entry per pen-down..pen-up. A straight line is two points. */
+      strokes: InkStroke[];
+      color: string;
+      lineWidth: number;
+      opacity: number;
+    });
+
+export type OverlayKind = OverlayItem["kind"];
+
+/** The standard-14 families pdf-lib can embed with no font file. */
+export type FontFamily = "helvetica" | "times" | "courier";
+
+/**
+ * What the output document is made of, one entry per OUTPUT page.
+ *
+ * Deleting a page is leaving it out; reordering is reordering the array;
+ * duplicating is repeating a `source`. Expressing all three as one list means
+ * the processor has a single code path and the UI a single drag target,
+ * rather than three operations that have to be applied in the right order.
+ */
+export type PagePlanEntry = {
+  /** Index into the ORIGINAL document. */
+  source: number;
+  /** Added to whatever rotation the page already carries. */
+  rotate: 0 | 90 | 180 | 270;
+};
+
+export type PagePlan = PagePlanEntry[];
 
 /** Options for the `signPdf` processor. */
 export type SignOptions = { items: OverlayItem[] };
 
 /** Options for the `fillPdfForm` processor. */
 export type FillFormOptions = { values: FormValues; flatten: boolean };
+
+/**
+ * Options for the all-in-one `editPdf` processor.
+ *
+ * Every part is optional so the one processor can serve a document that is
+ * only form-filled, only annotated, or only reordered, without the UI having
+ * to decide which narrower tool to dispatch to.
+ */
+export type EditPdfOptions = {
+  values?: FormValues;
+  flatten?: boolean;
+  items?: OverlayItem[];
+  /** Omitted or empty means "keep every page as it is". */
+  pages?: PagePlan;
+};

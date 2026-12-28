@@ -31,6 +31,9 @@ const PANELS = {
   "pdf-sign": dynamic(() =>
     import("./pdf-sign-panel").then((m) => m.PdfSignPanel),
   ),
+  "pdf-editor": dynamic(() =>
+    import("./editor/pdf-editor-panel").then((m) => m.PdfEditorPanel),
+  ),
 } satisfies Record<string, unknown>;
 
 export type CustomUiName = keyof typeof PANELS;

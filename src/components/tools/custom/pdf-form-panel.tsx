@@ -3,11 +3,9 @@
 import { useEffect, useState } from "react";
 import { FileWarning, Loader2 } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
-import { Field } from "@/components/ui/field";
-import { Select } from "@/components/ui/select";
 import { useDynamicTranslations } from "@/i18n/dynamic";
-import { cn } from "@/lib/utils";
 import type { FormField, FormValues } from "@/types/pdf-edit";
+import { FormFieldInput } from "./form-field-input";
 import type { CustomPanelProps } from "./index";
 
 /**
@@ -124,7 +122,7 @@ export function PdfFormPanel({ file, options, disabled, setOption }: CustomPanel
 
       <div className="grid gap-4 sm:grid-cols-2">
         {fields.map((field) => (
-          <FieldInput
+          <FormFieldInput
             key={field.name}
             field={field}
             value={values[field.name] ?? field.value}
@@ -134,110 +132,4 @@ export function PdfFormPanel({ file, options, disabled, setOption }: CustomPanel
       </div>
     </fieldset>
   );
-}
-
-function FieldInput({
-  field,
-  value,
-  onChange,
-}: {
-  field: FormField;
-  value: string | boolean | string[];
-  onChange: (value: string | boolean | string[]) => void;
-}) {
-  const id = `field-${field.name}`;
-  // Field names come from the document, so they are the only label available.
-  // They are shown verbatim rather than guessed at.
-  const label = field.name + (field.required ? " *" : "");
-  const inputClass =
-    "w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm shadow-sm outline-none focus:border-brand-300 disabled:bg-slate-50 disabled:text-slate-500";
-
-  switch (field.kind) {
-    case "checkbox":
-      return (
-        <label
-          htmlFor={id}
-          className="flex items-center gap-2 self-end pb-2 text-sm font-medium text-slate-700"
-        >
-          <input
-            id={id}
-            type="checkbox"
-            disabled={field.readOnly}
-            className="size-4 rounded border-slate-300 accent-brand-600"
-            checked={value === true}
-            onChange={(e) => onChange(e.target.checked)}
-          />
-          {label}
-        </label>
-      );
-
-    case "radio":
-    case "dropdown":
-      return (
-        <Field label={label} htmlFor={id}>
-          <Select
-            id={id}
-            disabled={field.readOnly}
-            value={typeof value === "string" ? value : ""}
-            onChange={(e) => onChange(e.target.value)}
-          >
-            <option value="" />
-            {field.options?.map((option) => (
-              <option key={option} value={option}>
-                {option}
-              </option>
-            ))}
-          </Select>
-        </Field>
-      );
-
-    case "optionlist":
-      return (
-        <Field label={label} htmlFor={id}>
-          <select
-            id={id}
-            multiple
-            disabled={field.readOnly}
-            className={cn(inputClass, "h-28")}
-            value={Array.isArray(value) ? value : []}
-            onChange={(e) =>
-              onChange(Array.from(e.target.selectedOptions, (o) => o.value))
-            }
-          >
-            {field.options?.map((option) => (
-              <option key={option} value={option}>
-                {option}
-              </option>
-            ))}
-          </select>
-        </Field>
-      );
-
-    case "text":
-      return (
-        <Field label={label} htmlFor={id}>
-          {field.multiline ? (
-            <textarea
-              id={id}
-              rows={3}
-              disabled={field.readOnly}
-              maxLength={field.maxLength}
-              className={inputClass}
-              value={typeof value === "string" ? value : ""}
-              onChange={(e) => onChange(e.target.value)}
-            />
-          ) : (
-            <input
-              id={id}
-              type="text"
-              disabled={field.readOnly}
-              maxLength={field.maxLength}
-              className={inputClass}
-              value={typeof value === "string" ? value : ""}
-              onChange={(e) => onChange(e.target.value)}
-            />
-          )}
-        </Field>
-      );
-  }
 }

@@ -1,0 +1,493 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, Loader2, X } from "lucide-react";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { useDynamicTranslations } from "@/i18n/dynamic";
+import { cn } from "@/lib/utils";
+import { normaliseRotation } from "@/lib/pdf/geometry";
+import {
+  addItem,
+  bringToFront,
+  canRedo,
+  canUndo,
+  commit,
+  commitFrom,
+  deletePage,
+  duplicatePage,
+  emptyDoc,
+  identityPlan,
+  initHistory,
+  itemsOnPage,
+  movePage,
+  redo,
+  removeItem,
+  rotatePage,
+  setValue,
+  toOptions,
+  undo,
+  updateItem,
+  type EditorDoc,
+  type History,
+} from "@/lib/pdf/editor-state";
+import type { FormValues, OverlayItem } from "@/types/pdf-edit";
+import { SignaturePad, type SignatureBitmap } from "../signature-pad";
+import type { CustomPanelProps } from "../index";
+import { EditorToolbar, type ToolbarLabels } from "./editor-toolbar";
+import { FormTab } from "./form-tab";
+import { Inspector, type InspectorLabels } from "./inspector";
+import { PageRail } from "./page-rail";
+import { PageStage } from "./page-stage";
+import { DEFAULT_PALETTE, itemFromImage, type EditorMode, type Palette } from "./model";
+import { usePdfDoc } from "./use-pdf-doc";
+import type { ItemGesture } from "./placed-item";
+
+/**
+ * The all-in-one PDF editor.
+ *
+ * Everything the single-purpose PDF tools do to a document's SURFACE - fill a
+ * form, sign it, annotate it, reorder its pages - in one view, over one
+ * document, with one undo history and one export. It is the `customUi` panel
+ * for the `pdf-editor` tool, so it reuses the uploader, the worker dispatch,
+ * progress, cancellation and download unchanged; only the middle is new.
+ *
+ * Two invariants hold the whole thing together:
+ *
+ *   - Every annotation is addressed by its ORIGINAL page index and stored in
+ *     normalised page coordinates. Reordering pages therefore cannot move an
+ *     annotation, and neither can a zoom, a rotation or a different screen.
+ *   - The document state is one plain value. Undo is a stack of those values,
+ *     not a pile of inverse operations - which is why undoing a page delete
+ *     brings its annotations back with it.
+ */
+export function PdfEditorPanel({
+  file,
+  disabled,
+  setOption,
+}: CustomPanelProps) {
+  const t = useDynamicTranslations();
+  const pdf = usePdfDoc(file);
+
+  const [history, setHistory] = useState<History<EditorDoc>>(() =>
+    initHistory(emptyDoc(0)),
+  );
+  const [planIndex, setPlanIndex] = useState(0);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [mode, setMode] = useState<EditorMode>("select");
+  const [palette, setPalette] = useState<Palette>(DEFAULT_PALETTE);
+  const [zoom, setZoom] = useState(1);
+  const [tab, setTab] = useState<"annotate" | "form">("annotate");
+  const [signing, setSigning] = useState(false);
+  const [signature, setSignature] = useState<SignatureBitmap | null>(null);
+  const imageInput = useRef<HTMLInputElement>(null);
+
+  /*
+   * The page plan is seeded from the document by DERIVING it, not by setting
+   * state in an effect once the page count arrives. A synchronous setState in
+   * an effect costs a cascading render and leaves one frame in which the rail
+   * is empty; deriving it means the plan exists the moment pdf.js reports a
+   * page count.
+   */
+  const seed = useCallback(
+    (present: EditorDoc): EditorDoc =>
+      present.pages.length > 0 || pdf.pageCount === 0
+        ? present
+        : { ...present, pages: identityPlan(pdf.pageCount) },
+    [pdf.pageCount],
+  );
+
+  const doc: EditorDoc = useMemo(() => seed(history.present), [history.present, seed]);
+
+  /** Mirror the document into the run options the processor will receive. */
+  useEffect(() => {
+    const options = toOptions(doc, pdf.pageCount);
+    setOption("items", options.items);
+    setOption("values", options.values);
+    setOption("flatten", options.flatten);
+    setOption("pages", options.pages);
+  }, [doc, pdf.pageCount, setOption]);
+
+  /** An undoable change. */
+  const apply = useCallback(
+    (next: (current: EditorDoc) => EditorDoc) => {
+      setHistory((current) => commit(current, next(seed(current.present))));
+    },
+    [seed],
+  );
+
+  /*
+   * A drag writes on every pointer move but must cost exactly ONE undo step,
+   * so the pre-drag snapshot is taken on pointer-down and pushed onto the
+   * past when the pointer comes up. Doing it the other way round - committing
+   * each move - makes undo useless, because twenty presses only walk back
+   * across one gesture.
+   */
+  const gestureStart = useRef<EditorDoc | null>(null);
+
+  const gestureFor = useCallback(
+    (id: string): ItemGesture => ({
+      onBegin: () => {
+        setHistory((current) => {
+          gestureStart.current = seed(current.present);
+          return current;
+        });
+      },
+      onChange: (patch) =>
+        setHistory((current) => ({
+          ...current,
+          present: updateItem(seed(current.present), id, patch),
+        })),
+      onEnd: () => {
+        const before = gestureStart.current;
+        gestureStart.current = null;
+        if (before) setHistory((current) => commitFrom(current, before));
+      },
+    }),
+    [seed],
+  );
+
+  const plan = doc.pages;
+  const entry = plan[Math.min(planIndex, Math.max(plan.length - 1, 0))];
+  const sourcePage = entry?.source ?? 0;
+  const rotation = normaliseRotation(entry?.rotate ?? 0);
+  const pageItems = itemsOnPage(doc, sourcePage);
+  const selected = doc.items.find((item) => item.id === selectedId);
+
+  /* ---- actions ---------------------------------------------------- */
+
+  const create = (item: OverlayItem) => {
+    apply((current) => addItem(current, item));
+    setSelectedId(item.id);
+    // Drop back to select so the thing just placed can be nudged. Staying in
+    // the drawing mode means the next click to adjust it creates another one.
+    setMode("select");
+  };
+
+  const placeSignature = () => {
+    if (!signature) return;
+    const size = pdf.sizes[sourcePage];
+    const aspect = size ? size.width / size.height : 1;
+    create(itemFromImage(signature.data, signature, sourcePage, aspect));
+    setSigning(false);
+  };
+
+  async function placeImage(picked: File) {
+    const data = new Uint8Array(await picked.arrayBuffer());
+    const size = pdf.sizes[sourcePage];
+    const aspect = size ? size.width / size.height : 1;
+    try {
+      const bitmap = await createImageBitmap(new Blob([data as BlobPart]));
+      create(itemFromImage(data, bitmap, sourcePage, aspect));
+      bitmap.close();
+    } catch {
+      // An unreadable picture should not take the editor down with it.
+      create(itemFromImage(data, { width: 4, height: 3 }, sourcePage, aspect));
+    }
+  }
+
+  const seedValues = useCallback(
+    (values: FormValues) =>
+      setHistory((current) => ({
+        ...current,
+        // Seeding is the document's own content, not an edit: it must not be
+        // undoable, or the first undo would blank every field.
+        present: { ...seed(current.present), values },
+      })),
+    [seed],
+  );
+
+  /* ---- labels ----------------------------------------------------- */
+
+  const toolbarLabels: ToolbarLabels = {
+    select: t("editor.select"),
+    text: t("editor.addText"),
+    note: t("editor.note"),
+    stamp: t("editor.stamp"),
+    highlight: t("editor.highlight"),
+    rect: t("editor.rectangle"),
+    ellipse: t("editor.ellipse"),
+    draw: t("editor.draw"),
+    line: t("editor.line"),
+    sign: t("editor.sign"),
+    image: t("editor.image"),
+    undo: t("editor.undo"),
+    redo: t("editor.redo"),
+    zoomIn: t("editor.zoomIn"),
+    zoomOut: t("editor.zoomOut"),
+    colour: t("editor.colour"),
+    thickness: t("editor.thickness"),
+    fontSize: t("common.fontSize"),
+    fill: t("editor.fill"),
+    none: t("editor.none"),
+  };
+
+  const inspectorLabels: InspectorLabels = {
+    text: t("common.text"),
+    fontSize: t("common.fontSize"),
+    colour: t("editor.colour"),
+    font: t("editor.font"),
+    bold: t("editor.bold"),
+    italic: t("editor.italic"),
+    align: t("editor.align"),
+    opacity: t("editor.opacity"),
+    thickness: t("editor.thickness"),
+    fill: t("editor.fill"),
+    none: t("editor.none"),
+    bringToFront: t("editor.bringToFront"),
+    remove: t("common.remove"),
+    nothingSelected: t("editor.nothingSelected"),
+  };
+
+  /* ---- render ----------------------------------------------------- */
+
+  if (pdf.status === "error") {
+    return <Alert tone="error">{t(pdf.error ?? "errors.pdfUnreadable")}</Alert>;
+  }
+
+  if (pdf.status === "loading") {
+    return (
+      <p className="flex items-center gap-2 text-sm font-medium text-brand-700">
+        <Loader2 className="size-4 animate-spin" aria-hidden />
+        {t("editor.opening")}
+      </p>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <Tab active={tab === "annotate"} onClick={() => setTab("annotate")}>
+          {t("editor.tabAnnotate")}
+        </Tab>
+        <Tab active={tab === "form"} onClick={() => setTab("form")}>
+          {t("editor.tabForm")}
+        </Tab>
+        <p className="ml-auto text-xs text-slate-500">
+          {t("editor.itemCount", { count: doc.items.length })}
+        </p>
+      </div>
+
+      {tab === "form" ? (
+        <FormTab
+          file={file}
+          values={doc.values}
+          flatten={doc.flatten}
+          disabled={disabled}
+          onSeed={seedValues}
+          onChange={(name, value) =>
+            apply((current) => setValue(current, name, value))
+          }
+          onFlatten={(flatten) => apply((current) => ({ ...current, flatten }))}
+        />
+      ) : (
+        <>
+          <EditorToolbar
+            mode={mode}
+            palette={palette}
+            zoom={zoom}
+            canUndo={canUndo(history)}
+            canRedo={canRedo(history)}
+            disabled={disabled}
+            labels={toolbarLabels}
+            onMode={setMode}
+            onPalette={(patch) => setPalette((current) => ({ ...current, ...patch }))}
+            onZoom={setZoom}
+            onUndo={() => setHistory(undo)}
+            onRedo={() => setHistory(redo)}
+            onSign={() => setSigning((open) => !open)}
+            onImage={() => imageInput.current?.click()}
+          />
+
+          <input
+            ref={imageInput}
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            className="hidden"
+            onChange={(event) => {
+              const picked = event.target.files?.[0];
+              // Reset first: picking the same file twice in a row fires no
+              // change event otherwise.
+              event.target.value = "";
+              if (picked) void placeImage(picked);
+            }}
+          />
+
+          {signing ? (
+            <div className="flex flex-col gap-2 rounded-2xl border border-brand-200 bg-brand-50/50 p-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+                  {t("common.drawSignature")}
+                </h3>
+                <button
+                  type="button"
+                  aria-label={t("common.close")}
+                  onClick={() => setSigning(false)}
+                  className="rounded-lg p-1 text-slate-500 hover:bg-white"
+                >
+                  <X className="size-4" aria-hidden />
+                </button>
+              </div>
+              <SignaturePad onChange={setSignature} disabled={disabled} />
+              <Button
+                type="button"
+                disabled={disabled || !signature}
+                onClick={placeSignature}
+              >
+                {t("common.placeSignature")}
+              </Button>
+            </div>
+          ) : null}
+
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_260px] xl:grid-cols-[150px_minmax(0,1fr)_260px]">
+            <div className="order-2 hidden xl:order-1 xl:block">
+              <PageRail
+                pdf={pdf}
+                plan={plan}
+                current={planIndex}
+                disabled={disabled}
+                labels={{
+                  page: (index) => t("editor.pageLabel", { index }),
+                  rotate: t("editor.rotatePage"),
+                  duplicate: t("editor.duplicatePage"),
+                  remove: t("editor.deletePage"),
+                  moveUp: t("editor.movePageUp"),
+                  moveDown: t("editor.movePageDown"),
+                }}
+                onSelect={setPlanIndex}
+                onMove={(from, to) => {
+                  apply((current) => ({
+                    ...current,
+                    pages: movePage(current.pages, from, to),
+                  }));
+                  setPlanIndex(to);
+                }}
+                onRotate={(index) =>
+                  apply((current) => ({
+                    ...current,
+                    pages: rotatePage(current.pages, index, 90),
+                  }))
+                }
+                onDuplicate={(index) =>
+                  apply((current) => ({
+                    ...current,
+                    pages: duplicatePage(current.pages, index),
+                  }))
+                }
+                onDelete={(index) => {
+                  apply((current) => ({
+                    ...current,
+                    pages: deletePage(current.pages, index),
+                  }));
+                  setPlanIndex((current) => Math.max(0, Math.min(current, plan.length - 2)));
+                }}
+              />
+            </div>
+
+            <div className="order-1 flex flex-col gap-3 xl:order-2">
+              <PageStage
+                pdf={pdf}
+                sourcePage={sourcePage}
+                rotation={rotation}
+                zoom={zoom}
+                mode={mode}
+                palette={palette}
+                items={pageItems}
+                selectedId={selectedId}
+                disabled={disabled}
+                newTextLabel={t("common.textPlaceholder")}
+                stampText={t("editor.stampApproved")}
+                removeLabel={t("common.remove")}
+                onSelect={setSelectedId}
+                onCreate={create}
+                gestureFor={gestureFor}
+                onRemove={(id) => {
+                  apply((current) => removeItem(current, id));
+                  setSelectedId(null);
+                }}
+              />
+
+              <div className="flex items-center justify-center gap-3">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  disabled={planIndex === 0}
+                  onClick={() => setPlanIndex((index) => Math.max(0, index - 1))}
+                >
+                  <ChevronLeft className="size-4" aria-hidden />
+                  {t("common.previous")}
+                </Button>
+                <span className="text-sm font-semibold text-slate-600">
+                  {t("common.pageOf", {
+                    current: planIndex + 1,
+                    total: plan.length || 1,
+                  })}
+                </span>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  disabled={planIndex >= plan.length - 1}
+                  onClick={() => setPlanIndex((index) => index + 1)}
+                >
+                  {t("common.next")}
+                  <ChevronRight className="size-4" aria-hidden />
+                </Button>
+              </div>
+            </div>
+
+            <div className="order-3 flex flex-col gap-3">
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                {t("editor.properties")}
+              </h3>
+              <Inspector
+                item={selected}
+                disabled={disabled}
+                labels={inspectorLabels}
+                onChange={(patch) =>
+                  selectedId && apply((current) => updateItem(current, selectedId, patch))
+                }
+                onFront={() =>
+                  selectedId && apply((current) => bringToFront(current, selectedId))
+                }
+                onRemove={() => {
+                  if (!selectedId) return;
+                  apply((current) => removeItem(current, selectedId));
+                  setSelectedId(null);
+                }}
+              />
+              <Alert tone="info">{t("editor.cannotEditExistingText")}</Alert>
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function Tab({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={cn(
+        "rounded-xl px-3.5 py-1.5 text-sm font-semibold transition-colors",
+        active
+          ? "bg-gradient-to-r from-brand-600 to-fuchsia-600 text-white shadow-sm"
+          : "text-slate-600 hover:bg-slate-100",
+      )}
+    >
+      {children}
+    </button>
+  );
+}

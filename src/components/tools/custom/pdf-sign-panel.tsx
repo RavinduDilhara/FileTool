@@ -16,6 +16,7 @@ import { useDynamicTranslations } from "@/i18n/dynamic";
 import { cn } from "@/lib/utils";
 import { dragRect } from "@/lib/pdf/geometry";
 import type { OverlayItem } from "@/types/pdf-edit";
+import { ItemView } from "./editor/placed-item";
 import { SignaturePad, type SignatureBitmap } from "./signature-pad";
 import type { CustomPanelProps } from "./index";
 
@@ -474,17 +475,11 @@ function PlacedItem({
       onPointerUp={end}
       onPointerCancel={end}
     >
-      {item.kind === "image" ? (
-        // eslint-disable-next-line @next/next/no-img-element -- a blob URL for a canvas bitmap, with no intrinsic size for next/image to optimise.
-        <img ref={imageRef} alt="" className="size-full object-contain" draggable={false} />
-      ) : (
-        <span
-          className="flex size-full items-center overflow-hidden whitespace-pre"
-          style={{ color: item.color, fontSize: `${item.size}px`, lineHeight: 1 }}
-        >
-          {item.text}
-        </span>
-      )}
+      {/* Shared with the all-in-one editor: one renderer for every item kind,
+          so adding a kind to the union cannot leave this panel drawing a
+          blank box. `scale` is 1 because this panel sizes text in CSS pixels,
+          which is what it always did. */}
+      <ItemView item={item} scale={1} />
 
       {selected && !disabled ? (
         <>

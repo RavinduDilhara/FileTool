@@ -81,5 +81,5 @@ export type ToolConfig = {
    *
    * Must match a key of the PANELS map in components/tools/custom.
    */
-  customUi?: "pdf-form" | "pdf-sign";
+  customUi?: "pdf-form" | "pdf-sign" | "pdf-editor";
 };

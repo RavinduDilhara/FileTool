@@ -75,6 +75,12 @@ export default async function ToolPage({ params }: { params: Params }) {
     warnings: messages.warnings,
     errors: messages.errors,
     tools: { [key]: (messages.tools as Record<string, unknown>)[key] },
+    /*
+     * The editor's own forty-odd strings, and ONLY for the editor. Every
+     * other tool page would otherwise carry labels for a panel it never
+     * renders, on 120 pages, in four languages.
+     */
+    ...(tool.customUi === "pdf-editor" ? { editor: messages.editor } : {}),
   };
 
   const category = getCategoryById(tool.category);

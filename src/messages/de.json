@@ -76,7 +76,8 @@
     "next": "Weiter",
     "clear": "Löschen",
     "text": "Text",
-    "fontSize": "Größe"
+    "fontSize": "Größe",
+    "close": "Schließen"
   },
   "progress": {
     "readingFile": "Datei wird gelesen …",
@@ -96,7 +97,8 @@
     "decoding": "Wird dekodiert …",
     "batchItem": "„{name}“ wird verarbeitet ({current} von {total})…",
     "fillingFields": "Felder werden ausgefüllt…",
-    "placingItems": "Elemente werden platziert…"
+    "placingItems": "Elemente werden platziert…",
+    "arrangingPages": "Seiten werden angeordnet …"
   },
   "settings": {
     "addBookmarkPerFile": {
@@ -256,6 +258,10 @@
     "pdfEdit": {
       "title": "So bearbeiten Sie hier ein PDF",
       "body": "Wählen Sie Ihre Datei aus – sie wird im Browser geöffnet und nichts wird hochgeladen. Bei einem ausfüllbaren Formular wird jedes Feld aus dem Dokument gelesen und als normales Eingabefeld angezeigt. Zum Unterschreiben zeichnen Sie Ihre Unterschrift einmal und ziehen sie auf die Seite; Text oder das heutige Datum fügen Sie genauso hinzu. Mit „Konvertieren“ speichern Sie ein neues PDF."
+    },
+    "pdfEditor": {
+      "title": "So bearbeiten Sie ein PDF",
+      "body": "Wählen Sie Ihre Datei; sie wird in Ihrem Browser geöffnet — nichts wird hochgeladen. Wählen Sie ein Werkzeug aus der Leiste: Text tippen, mit dem Stift zeichnen, eine Passage markieren, eine Notiz oder einen Stempel setzen oder Ihre Unterschrift einmal zeichnen und platzieren. Über die Seitenleiste ordnen, drehen, duplizieren oder löschen Sie Seiten, und im Reiter „Formularfelder“ füllen Sie aus, was das Dokument verlangt. Rückgängig nimmt jeden Schritt zurück. Mit Konvertieren laden Sie das bearbeitete PDF herunter."
     }
   },
   "warnings": {
@@ -270,7 +276,9 @@
     "visualSignatureOnly": "Hier wird ein Bild Ihrer Unterschrift auf die Seite gelegt. Es ist keine kryptografische digitale Signatur.",
     "overlayPageMissing": "Seite {page} ist nicht in diesem Dokument enthalten, ein Element wurde übersprungen.",
     "overlayImageFailed": "Ein Unterschriftsbild konnte nicht hinzugefügt werden.",
-    "overlayTextFailed": "Etwas Text konnte nicht hinzugefügt werden – er enthält möglicherweise nicht unterstützte Zeichen."
+    "overlayTextFailed": "Etwas Text konnte nicht hinzugefügt werden – er enthält möglicherweise nicht unterstützte Zeichen.",
+    "overlayShapeFailed": "Eine Form konnte nicht gezeichnet werden und wurde übersprungen.",
+    "formLostOnReorder": "Die Seiten wurden neu angeordnet, daher ist das Formular nicht mehr ausfüllbar. Aktivieren Sie „Fixieren“, um Ihre Einträge fest in die Seite zu übernehmen."
   },
   "errors": {
     "noFileSelected": "Wählen Sie eine Datei aus, um fortzufahren.",
@@ -303,7 +311,8 @@
     "unknown": "Etwas ist schiefgelaufen. {detail}",
     "zipFailed": "Die ZIP-Datei konnte nicht erstellt werden.",
     "zipEmpty": "Es gibt nichts, was in ein ZIP gepackt werden könnte.",
-    "nothingToPlace": "Fügen Sie eine Unterschrift, Text oder ein Datum hinzu, bevor Sie speichern."
+    "nothingToPlace": "Fügen Sie eine Unterschrift, Text oder ein Datum hinzu, bevor Sie speichern.",
+    "noPagesLeft": "Es sind keine Seiten mehr zum Speichern vorhanden."
   },
   "categories": {
     "pdf": {
@@ -458,6 +467,10 @@
     "signPdf": {
       "title": "PDF unterschreiben",
       "description": "Unterschrift zeichnen, frei auf der Seite platzieren und Text oder Datum ergänzen."
+    },
+    "pdfEditor": {
+      "title": "PDF-Editor",
+      "description": "Formulare ausfüllen, signieren, markieren, zeichnen, Text hinzufügen und Seiten neu anordnen — alles in einem Editor."
     }
   },
   "faq": {
@@ -532,6 +545,57 @@
       "a3": "Es überträgt Ihre Eingaben fest in die Seite, sodass die Felder nicht mehr bearbeitbar sind. Nutzen Sie es, wenn Sie das fertige Formular weitergeben. Lassen Sie es aus, wenn Sie später noch ändern möchten.",
       "q4": "Mein PDF hat keine Felder zum Ausfüllen.",
       "a4": "Dann ist es kein ausfüllbares Formular, sondern ein einfaches Dokument mit aufgedruckten Linien. Nutzen Sie stattdessen „PDF unterschreiben“ und platzieren Sie Text frei."
+    },
+    "pdfEditor": {
+      "q1": "Kann ich den bereits vorhandenen Text im PDF ändern?",
+      "a1": "Nein. Ein PDF speichert platzierte Glyphen statt bearbeitbarer Absätze, und die Originalschrift ist meist nur als Teilmenge eingebettet — ein Wort neu zu tippen ist im Browser daher nicht möglich. Üblich ist, den alten Text mit einem weißen Rechteck zu überdecken und neuen Text darauf zu setzen.",
+      "q2": "Ist die Unterschrift rechtsverbindlich?",
+      "a2": "Es ist eine visuelle Unterschrift: ein Bild Ihrer Unterschrift auf der Seite, was die meisten Dokumente verlangen. Es ist keine kryptografische digitale Signatur — dafür bräuchte es einen privaten Schlüssel und ein Zertifikat, und diese Website hat keinen Server, der beides halten könnte.",
+      "q3": "Gehen meine Formulareinträge beim Umsortieren der Seiten verloren?",
+      "a3": "Beim Neuaufbau des Dokuments zum Umsortieren geht das interaktive Formular verloren. Aktivieren Sie deshalb zuerst „Fixieren“ im Reiter „Formularfelder“. Dadurch werden Ihre Einträge dauerhaft auf die Seite gezeichnet und überstehen jede Seitenänderung.",
+      "q4": "Verlässt meine Datei meinen Computer?",
+      "a4": "Nein. Das Dokument wird vollständig in Ihrem Browser geöffnet, bearbeitet und gespeichert. Es gibt keinen Upload, keinen Server und keine Kopie irgendwo."
     }
+  },
+  "editor": {
+    "select": "Auswählen",
+    "addText": "Text hinzufügen",
+    "note": "Notiz",
+    "stamp": "Stempel",
+    "highlight": "Markieren",
+    "rectangle": "Rechteck",
+    "ellipse": "Ellipse",
+    "draw": "Zeichnen",
+    "line": "Linie",
+    "sign": "Signieren",
+    "image": "Bild",
+    "undo": "Rückgängig",
+    "redo": "Wiederholen",
+    "zoomIn": "Vergrößern",
+    "zoomOut": "Verkleinern",
+    "colour": "Farbe",
+    "thickness": "Stärke",
+    "fill": "Füllung",
+    "none": "Keine",
+    "font": "Schriftart",
+    "bold": "Fett",
+    "italic": "Kursiv",
+    "align": "Ausrichtung",
+    "opacity": "Deckkraft",
+    "bringToFront": "In den Vordergrund",
+    "nothingSelected": "Wählen Sie etwas auf der Seite aus, um Farbe, Größe oder Text zu ändern.",
+    "properties": "Eigenschaften",
+    "opening": "Dokument wird geöffnet …",
+    "tabAnnotate": "Seite bearbeiten",
+    "tabForm": "Formularfelder",
+    "itemCount": "{count, plural, one {# Element hinzugefügt} other {# Elemente hinzugefügt}}",
+    "pageLabel": "Seite {index}",
+    "rotatePage": "Seite drehen",
+    "duplicatePage": "Seite duplizieren",
+    "deletePage": "Seite löschen",
+    "movePageUp": "Seite nach oben",
+    "movePageDown": "Seite nach unten",
+    "stampApproved": "GENEHMIGT",
+    "cannotEditExistingText": "Vorhandener Text im PDF lässt sich nicht neu tippen. Überdecken Sie ihn mit einem weißen Rechteck und setzen Sie neuen Text darauf."
   }
 }

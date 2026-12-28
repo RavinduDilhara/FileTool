@@ -1,19 +1,37 @@
-import { degrees, rgb, StandardFonts, type PDFDocument, type PDFFont } from "pdf-lib";
-import type { OverlayItem } from "@/types/pdf-edit";
+import {
+  degrees,
+  rgb,
+  LineCapStyle,
+  StandardFonts,
+  type PDFDocument,
+  type PDFFont,
+  type PDFPage,
+  type RGB,
+} from "pdf-lib";
+import type { FontFamily, OverlayItem } from "@/types/pdf-edit";
 import {
   fitFontSize,
+  localPointOnPage,
   normaliseRotation,
   parseHexColor,
   placeOnPage,
+  userExtents,
+  wrapText,
   type PageBox,
+  type Placement,
 } from "@/lib/pdf/geometry";
 
 /**
- * Stamp signatures, dates and notes onto pages.
+ * Stamp annotations onto pages: signatures, text, notes, stamps, highlights,
+ * shapes and freehand ink.
  *
  * All the arithmetic lives in `geometry.ts` and is unit-tested there; this
  * file is the thin pdf-lib adapter, and is deliberately the only place that
- * knows about `degrees()`, embedding and image formats.
+ * knows about `degrees()`, font embedding and image formats.
+ *
+ * Every item is drawn inside its own try/catch and a failure becomes a
+ * warning rather than an exception. One unembeddable character in one note
+ * must not cost the user the other forty things they placed.
  */
 
 export type OverlayResult = { warnings: string[] };
@@ -23,9 +41,38 @@ function isJpeg(data: Uint8Array): boolean {
   return data.length > 3 && data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff;
 }
 
-function boxOf(page: { getSize(): { width: number; height: number }; getRotation(): { angle: number } }): PageBox {
+function boxOf(page: PDFPage): PageBox {
   const { width, height } = page.getSize();
   return { width, height, rotation: normaliseRotation(page.getRotation().angle) };
+}
+
+function colour(hex: string): RGB {
+  const { r, g, b } = parseHexColor(hex);
+  return rgb(r, g, b);
+}
+
+/** The standard-14 member for a family and weight. No font file needed. */
+function standardFont(
+  family: FontFamily = "helvetica",
+  bold = false,
+  italic = false,
+): StandardFonts {
+  if (family === "times") {
+    if (bold && italic) return StandardFonts.TimesRomanBoldItalic;
+    if (bold) return StandardFonts.TimesRomanBold;
+    if (italic) return StandardFonts.TimesRomanItalic;
+    return StandardFonts.TimesRoman;
+  }
+  if (family === "courier") {
+    if (bold && italic) return StandardFonts.CourierBoldOblique;
+    if (bold) return StandardFonts.CourierBold;
+    if (italic) return StandardFonts.CourierOblique;
+    return StandardFonts.Courier;
+  }
+  if (bold && italic) return StandardFonts.HelveticaBoldOblique;
+  if (bold) return StandardFonts.HelveticaBold;
+  if (italic) return StandardFonts.HelveticaOblique;
+  return StandardFonts.Helvetica;
 }
 
 export async function applyOverlay(
@@ -36,10 +83,19 @@ export async function applyOverlay(
   const warnings: string[] = [];
   const pages = doc.getPages();
 
-  // Embedded lazily and once: a document with only image signatures should
-  // not carry a font it never draws with.
-  let font: PDFFont | null = null;
-  const helvetica = async () => (font ??= await doc.embedFont(StandardFonts.Helvetica));
+  /*
+   * Fonts are embedded lazily and memoised by name: a document carrying forty
+   * notes in one family should embed one font, and a document carrying only
+   * image signatures should embed none at all.
+   */
+  const fonts = new Map<StandardFonts, Promise<PDFFont>>();
+  const fontFor = (name: StandardFonts): Promise<PDFFont> => {
+    const existing = fonts.get(name);
+    if (existing) return existing;
+    const embedding = doc.embedFont(name);
+    fonts.set(name, embedding);
+    return embedding;
+  };
 
   for (const [index, item] of items.entries()) {
     onProgress?.(items.length === 0 ? 1 : index / items.length);
@@ -53,53 +109,37 @@ export async function applyOverlay(
     const box = boxOf(page);
     const at = placeOnPage(item, box);
 
-    if (item.kind === "image") {
-      try {
-        const image = isJpeg(item.data)
-          ? await doc.embedJpg(item.data)
-          : await doc.embedPng(item.data);
-        page.drawImage(image, {
-          x: at.x,
-          y: at.y,
-          width: at.width,
-          height: at.height,
-          rotate: degrees(at.rotate),
-        });
-      } catch {
-        warnings.push("warnings.overlayImageFailed");
-      }
-      continue;
-    }
-
-    const text = item.text.trim();
-    if (text.length === 0) continue;
-
     try {
-      const embedded = await helvetica();
-      // `item.size` is the user's choice; shrink it if the box is too small,
-      // because overflowing text would run off the signature line.
-      const size = fitFontSize(
-        text,
-        { width: at.width, height: at.height },
-        (value, candidate) => embedded.widthOfTextAtSize(value, candidate),
-        item.size,
-      );
-      const colour = parseHexColor(item.color);
-      // Sit the baseline inside the box rather than on its lower edge.
-      const baseline = Math.max(0, (at.height - embedded.heightAtSize(size)) / 2);
-      const offset = rotatedOffset(at.rotate, baseline);
-
-      page.drawText(text, {
-        x: at.x + offset.x,
-        y: at.y + offset.y,
-        size,
-        font: embedded,
-        color: rgb(colour.r, colour.g, colour.b),
-        rotate: degrees(at.rotate),
-      });
+      switch (item.kind) {
+        case "image":
+          await drawImage(doc, page, item.data, at);
+          break;
+        case "text":
+          await drawTextItem(page, item, at, fontFor);
+          break;
+        case "note":
+          await drawNote(page, item, at, fontFor);
+          break;
+        case "highlight":
+          page.drawRectangle({
+            x: at.x,
+            y: at.y,
+            width: at.width,
+            height: at.height,
+            color: colour(item.color),
+            opacity: clamp01(item.opacity),
+            rotate: degrees(at.rotate),
+          });
+          break;
+        case "shape":
+          drawShape(page, item, at, box);
+          break;
+        case "ink":
+          drawInk(page, item, box);
+          break;
+      }
     } catch {
-      // Overwhelmingly: a character Helvetica's WinAnsi encoding cannot carry.
-      warnings.push("warnings.overlayTextFailed");
+      warnings.push(warningFor(item.kind));
     }
   }
 
@@ -107,17 +147,258 @@ export async function applyOverlay(
   return { warnings };
 }
 
+function warningFor(kind: OverlayItem["kind"]): string {
+  return kind === "image"
+    ? "warnings.overlayImageFailed"
+    : kind === "text" || kind === "note"
+      ? "warnings.overlayTextFailed"
+      : "warnings.overlayShapeFailed";
+}
+
+async function drawImage(
+  doc: PDFDocument,
+  page: PDFPage,
+  data: Uint8Array,
+  at: Placement,
+) {
+  const image = isJpeg(data) ? await doc.embedJpg(data) : await doc.embedPng(data);
+  page.drawImage(image, {
+    x: at.x,
+    y: at.y,
+    width: at.width,
+    height: at.height,
+    rotate: degrees(at.rotate),
+  });
+}
+
+async function drawTextItem(
+  page: PDFPage,
+  item: Extract<OverlayItem, { kind: "text" }>,
+  at: Placement,
+  fontFor: (name: StandardFonts) => Promise<PDFFont>,
+) {
+  const text = item.text.trim();
+  if (text.length === 0) return;
+
+  const font = await fontFor(standardFont(item.font, item.bold, item.italic));
+
+  // `item.size` is the user's choice; shrink it if the box is too small,
+  // because overflowing text would run off the signature line.
+  const size = fitFontSize(
+    text,
+    { width: at.width, height: at.height },
+    (value, candidate) => font.widthOfTextAtSize(value, candidate),
+    item.size,
+  );
+
+  // Sit the baseline inside the box rather than on its lower edge.
+  const up = Math.max(0, (at.height - font.heightAtSize(size)) / 2);
+  const across = alignOffset(
+    item.align ?? "left",
+    at.width,
+    font.widthOfTextAtSize(text, size),
+  );
+  const offset = rotatedOffset(at.rotate, up, across);
+
+  page.drawText(text, {
+    x: at.x + offset.x,
+    y: at.y + offset.y,
+    size,
+    font,
+    color: colour(item.color),
+    rotate: degrees(at.rotate),
+  });
+}
+
 /**
- * Nudge the draw origin "up" in the object's own frame.
+ * A sticky note or a rubber stamp: a panel with wrapped text inside it.
  *
- * pdf-lib rotates about the draw origin, so on a rotated page "up" is not the
- * user-space +y axis. Integer cos/sin because the angle is always a multiple
- * of 90 and floating-point noise here shows up as a blurred baseline.
+ * The two share a renderer because they differ only in whether the emphasis
+ * is the fill or the border, and splitting them would mean maintaining the
+ * same wrapping and clipping logic twice.
  */
-function rotatedOffset(rotate: number, up: number): { x: number; y: number } {
+async function drawNote(
+  page: PDFPage,
+  item: Extract<OverlayItem, { kind: "note" }>,
+  at: Placement,
+  fontFor: (name: StandardFonts) => Promise<PDFFont>,
+) {
+  const isStamp = item.variant === "stamp";
+  const font = await fontFor(standardFont(item.font, isStamp, false));
+
+  page.drawRectangle({
+    x: at.x,
+    y: at.y,
+    width: at.width,
+    height: at.height,
+    color: colour(item.background),
+    opacity: isStamp ? 0.12 : 0.92,
+    borderColor: colour(item.color),
+    borderWidth: isStamp ? 2.5 : 0.75,
+    borderOpacity: 1,
+    rotate: degrees(at.rotate),
+  });
+
+  const text = item.text.trim();
+  if (text.length === 0) return;
+
+  const padding = Math.min(6, at.width / 8, at.height / 8);
+  const inner = Math.max(1, at.width - padding * 2);
+  const size = Math.max(4, item.size);
+  const lineHeight = font.heightAtSize(size) * 1.18;
+
+  const lines = wrapText(text, inner, (value) =>
+    font.widthOfTextAtSize(value, size),
+  );
+  // Clip rather than overflow: the box is what the user drew.
+  const fits = Math.max(1, Math.floor((at.height - padding) / lineHeight));
+  const shown = lines.slice(0, fits);
+
+  // Top line first, measured down from the top edge of the box.
+  let fromTop = padding + font.heightAtSize(size) * 0.82;
+  for (const line of shown) {
+    const up = at.height - fromTop;
+    const across = isStamp
+      ? alignOffset("center", at.width, font.widthOfTextAtSize(line, size))
+      : padding;
+    const offset = rotatedOffset(at.rotate, up, across);
+    page.drawText(line, {
+      x: at.x + offset.x,
+      y: at.y + offset.y,
+      size,
+      font,
+      color: colour(item.color),
+      rotate: degrees(at.rotate),
+    });
+    fromTop += lineHeight;
+  }
+}
+
+function drawShape(
+  page: PDFPage,
+  item: Extract<OverlayItem, { kind: "shape" }>,
+  at: Placement,
+  box: PageBox,
+) {
+  const opacity = clamp01(item.opacity);
+  const border = colour(item.color);
+  const fill = item.fill === null ? undefined : colour(item.fill);
+
+  if (item.shape === "rect") {
+    page.drawRectangle({
+      x: at.x,
+      y: at.y,
+      width: at.width,
+      height: at.height,
+      borderColor: border,
+      borderWidth: item.lineWidth,
+      borderOpacity: opacity,
+      ...(fill ? { color: fill, opacity } : {}),
+      rotate: degrees(at.rotate),
+    });
+    return;
+  }
+
+  /*
+   * An ellipse is drawn about its CENTRE and takes no `rotate`, so the centre
+   * is mapped point-wise and the half-extents are swapped on a quarter-turned
+   * page. `placeOnPage` cannot help here, which is exactly why
+   * `pointOnPage`/`userExtents` exist alongside it.
+   */
+  const centre = localPointOnPage({ x: 0.5, y: 0.5 }, item, box);
+  const { xScale, yScale } = userExtents(item, box);
+
+  page.drawEllipse({
+    x: centre.x,
+    y: centre.y,
+    xScale,
+    yScale,
+    borderColor: border,
+    borderWidth: item.lineWidth,
+    borderOpacity: opacity,
+    ...(fill ? { color: fill, opacity } : {}),
+  });
+}
+
+/**
+ * Freehand ink, and the straight line that is two points of it.
+ *
+ * Drawn as a run of segments rather than one path: pdf-lib's `drawSvgPath`
+ * takes its own coordinate convention and would need the whole stroke
+ * re-expressed, while every vertex has to be mapped through the page rotation
+ * individually anyway.
+ */
+function drawInk(
+  page: PDFPage,
+  item: Extract<OverlayItem, { kind: "ink" }>,
+  box: PageBox,
+) {
+  const color = colour(item.color);
+  const opacity = clamp01(item.opacity);
+
+  for (const stroke of item.strokes) {
+    if (stroke.length === 0) continue;
+
+    // A tap with no movement: draw a dot so it is not silently lost.
+    if (stroke.length === 1) {
+      const only = localPointOnPage(stroke[0]!, item, box);
+      page.drawCircle({
+        x: only.x,
+        y: only.y,
+        size: item.lineWidth / 2,
+        color,
+        opacity,
+      });
+      continue;
+    }
+
+    let previous = localPointOnPage(stroke[0]!, item, box);
+    for (const point of stroke.slice(1)) {
+      const next = localPointOnPage(point, item, box);
+      page.drawLine({
+        start: previous,
+        end: next,
+        thickness: item.lineWidth,
+        color,
+        opacity,
+        lineCap: LineCapStyle.Round,
+      });
+      previous = next;
+    }
+  }
+}
+
+/** Where a line of `width` starts inside a box of `total`. */
+function alignOffset(
+  align: "left" | "center" | "right",
+  total: number,
+  width: number,
+): number {
+  if (align === "center") return Math.max(0, (total - width) / 2);
+  if (align === "right") return Math.max(0, total - width);
+  return 0;
+}
+
+/**
+ * Nudge the draw origin within the object's own frame.
+ *
+ * pdf-lib rotates about the draw origin, so on a rotated page "up" and
+ * "across" are not the user-space axes. Integer cos/sin because the angle is
+ * always a multiple of 90 and floating-point noise here shows up as a blurred
+ * baseline.
+ */
+function rotatedOffset(
+  rotate: number,
+  up: number,
+  across = 0,
+): { x: number; y: number } {
   const rad = (rotate * Math.PI) / 180;
   const cos = Math.round(Math.cos(rad));
   const sin = Math.round(Math.sin(rad));
-  // Local (0, up) rotated by `rotate`.
-  return { x: -up * sin, y: up * cos };
+  // Local (across, up) rotated by `rotate`.
+  return { x: across * cos - up * sin, y: across * sin + up * cos };
+}
+
+function clamp01(value: number): number {
+  return Math.min(Math.max(value, 0), 1);
 }

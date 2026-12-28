@@ -76,7 +76,8 @@
     "next": "Suivant",
     "clear": "Effacer",
     "text": "Texte",
-    "fontSize": "Taille"
+    "fontSize": "Taille",
+    "close": "Fermer"
   },
   "progress": {
     "readingFile": "Lecture du fichier…",
@@ -96,7 +97,8 @@
     "decoding": "Décodage…",
     "batchItem": "Traitement de « {name} » ({current} sur {total})…",
     "fillingFields": "Remplissage des champs…",
-    "placingItems": "Placement des éléments…"
+    "placingItems": "Placement des éléments…",
+    "arrangingPages": "Organisation des pages…"
   },
   "settings": {
     "addBookmarkPerFile": {
@@ -256,6 +258,10 @@
     "pdfEdit": {
       "title": "Comment modifier un PDF ici",
       "body": "Sélectionnez votre fichier : il s’ouvre dans votre navigateur et rien n’est envoyé. Pour un formulaire, chaque champ est lu dans le document et présenté comme une saisie ordinaire. Pour signer, dessinez votre signature une fois puis faites-la glisser sur la page ; ajoutez du texte ou la date du jour de la même façon. Appuyez sur Convertir pour enregistrer un nouveau PDF."
+    },
+    "pdfEditor": {
+      "title": "Comment modifier un PDF",
+      "body": "Choisissez votre fichier : il s’ouvre dans votre navigateur — rien n’est envoyé. Prenez un outil dans la barre : saisir du texte, dessiner au stylo, surligner un passage, poser une note ou un tampon, ou dessiner votre signature une fois puis la placer. Le volet des pages sert à réorganiser, pivoter, dupliquer ou supprimer des pages, et l’onglet « Champs du formulaire » à remplir ce que le document demande. Annuler revient sur n’importe quelle étape. Appuyez sur Convertir pour télécharger le PDF modifié."
     }
   },
   "warnings": {
@@ -270,7 +276,9 @@
     "visualSignatureOnly": "Ceci pose une image de votre signature sur la page. Ce n’est pas une signature numérique cryptographique.",
     "overlayPageMissing": "La page {page} n’existe pas dans ce document ; un élément a été ignoré.",
     "overlayImageFailed": "Une image de signature n’a pas pu être ajoutée.",
-    "overlayTextFailed": "Une partie du texte n’a pas pu être ajoutée : elle contient peut-être des caractères non pris en charge."
+    "overlayTextFailed": "Une partie du texte n’a pas pu être ajoutée : elle contient peut-être des caractères non pris en charge.",
+    "overlayShapeFailed": "Une forme n’a pas pu être dessinée et a été ignorée.",
+    "formLostOnReorder": "Les pages ont été réorganisées, le formulaire n’est donc plus interactif. Cochez « Aplatir » pour fixer vos réponses dans la page."
   },
   "errors": {
     "noFileSelected": "Sélectionnez un fichier pour continuer.",
@@ -303,7 +311,8 @@
     "unknown": "Une erreur est survenue. {detail}",
     "zipFailed": "Le fichier ZIP n'a pas pu être créé.",
     "zipEmpty": "Il n'y a rien à mettre dans un ZIP.",
-    "nothingToPlace": "Ajoutez une signature, du texte ou une date avant d’enregistrer."
+    "nothingToPlace": "Ajoutez une signature, du texte ou une date avant d’enregistrer.",
+    "noPagesLeft": "Il ne reste aucune page à enregistrer."
   },
   "categories": {
     "pdf": {
@@ -458,6 +467,10 @@
     "signPdf": {
       "title": "Signer un PDF",
       "description": "Dessinez votre signature, placez-la où vous voulez et ajoutez du texte ou une date."
+    },
+    "pdfEditor": {
+      "title": "Éditeur PDF",
+      "description": "Remplir des formulaires, signer, surligner, dessiner, ajouter du texte et réorganiser les pages — dans un seul éditeur."
     }
   },
   "faq": {
@@ -532,6 +545,57 @@
       "a3": "Cela fusionne vos réponses dans la page : les champs ne sont plus modifiables. Utilisez-le pour envoyer le formulaire terminé. Laissez-le désactivé si vous voulez pouvoir corriger plus tard.",
       "q4": "Mon PDF n’a aucun champ à remplir.",
       "a4": "Ce n’est donc pas un formulaire, mais un simple document avec des lignes imprimées. Utilisez plutôt Signer un PDF et placez du texte où vous le souhaitez."
+    },
+    "pdfEditor": {
+      "q1": "Puis-je modifier le texte déjà présent dans le PDF ?",
+      "a1": "Non. Un PDF stocke des glyphes positionnés plutôt que des paragraphes modifiables, et la police d’origine n’est généralement incorporée que partiellement ; retaper un mot est donc impossible dans un navigateur. L’usage est de couvrir l’ancien texte d’un rectangle blanc et de placer un nouveau texte dessus.",
+      "q2": "La signature a-t-elle une valeur juridique ?",
+      "a2": "C’est une signature visuelle : une image de votre signature dessinée sur la page, ce que demandent la plupart des documents. Ce n’est pas une signature numérique cryptographique — celle-ci exige une clé privée et un certificat, et ce site n’a aucun serveur pour les conserver.",
+      "q3": "Réorganiser les pages efface-t-il mes réponses ?",
+      "a3": "Reconstruire un document pour réorganiser ses pages supprime le formulaire interactif : cochez donc d’abord « Aplatir » dans l’onglet des champs. L’aplatissement dessine vos réponses définitivement sur la page, et elles survivent ensuite à toute modification de pages.",
+      "q4": "Mon fichier quitte-t-il mon ordinateur ?",
+      "a4": "Non. Le document est ouvert, modifié et enregistré entièrement dans votre navigateur. Aucun envoi, aucun serveur, aucune copie conservée où que ce soit."
     }
+  },
+  "editor": {
+    "select": "Sélectionner",
+    "addText": "Ajouter du texte",
+    "note": "Note",
+    "stamp": "Tampon",
+    "highlight": "Surligner",
+    "rectangle": "Rectangle",
+    "ellipse": "Ellipse",
+    "draw": "Dessiner",
+    "line": "Ligne",
+    "sign": "Signer",
+    "image": "Image",
+    "undo": "Annuler",
+    "redo": "Rétablir",
+    "zoomIn": "Zoom avant",
+    "zoomOut": "Zoom arrière",
+    "colour": "Couleur",
+    "thickness": "Épaisseur",
+    "fill": "Remplissage",
+    "none": "Aucun",
+    "font": "Police",
+    "bold": "Gras",
+    "italic": "Italique",
+    "align": "Alignement",
+    "opacity": "Opacité",
+    "bringToFront": "Mettre au premier plan",
+    "nothingSelected": "Sélectionnez un élément sur la page pour changer sa couleur, sa taille ou son texte.",
+    "properties": "Propriétés",
+    "opening": "Ouverture de votre document…",
+    "tabAnnotate": "Modifier la page",
+    "tabForm": "Champs du formulaire",
+    "itemCount": "{count, plural, one {# élément ajouté} other {# éléments ajoutés}}",
+    "pageLabel": "Page {index}",
+    "rotatePage": "Pivoter la page",
+    "duplicatePage": "Dupliquer la page",
+    "deletePage": "Supprimer la page",
+    "movePageUp": "Déplacer la page vers le haut",
+    "movePageDown": "Déplacer la page vers le bas",
+    "stampApproved": "APPROUVÉ",
+    "cannotEditExistingText": "Le texte déjà présent dans le PDF ne peut pas être retapé. Couvrez-le d’un rectangle blanc et ajoutez du texte par-dessus."
   }
 }

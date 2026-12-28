@@ -122,6 +122,24 @@ export async function fillForm(
   flatten: boolean,
 ): Promise<FillResult> {
   const doc = await loadForEditing(bytes);
+  const warnings = fillFormIn(doc, values, flatten);
+  return { bytes: await doc.save(), warnings };
+}
+
+/**
+ * The same write, into a document the caller already holds.
+ *
+ * The all-in-one editor fills the form, stamps annotations on top and then
+ * reorders the pages, all in one pass. Round-tripping through `save()` and
+ * `load()` between each step would be three full re-parses of the file for
+ * no benefit - and, because rebuilding for a page plan drops the AcroForm,
+ * the order of those steps is load-bearing rather than incidental.
+ */
+export function fillFormIn(
+  doc: PDFDocument,
+  values: FormValues,
+  flatten: boolean,
+): string[] {
   const form = doc.getForm();
   const warnings: string[] = [];
 
@@ -161,5 +179,5 @@ export async function fillForm(
     }
   }
 
-  return { bytes: await doc.save(), warnings };
+  return warnings;
 }

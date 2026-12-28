@@ -17,7 +17,8 @@
     "generate": "node scripts/copy-pdf-worker.mjs && node scripts/build-search-index.mjs",
     "e2e": "node e2e/pdf-to-image.spec.mjs",
     "e2e:preview": "node e2e/pdf-preview.spec.mjs",
-    "e2e:edit": "node e2e/pdf-edit.spec.mjs"
+    "e2e:edit": "node e2e/pdf-edit.spec.mjs",
+    "e2e:editor": "node e2e/pdf-editor.spec.mjs"
   },
   "dependencies": {
     "class-variance-authority": "^0.7.1",

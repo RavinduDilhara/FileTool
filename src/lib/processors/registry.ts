@@ -23,6 +23,7 @@ export const processorLoaders = {
   pdfToImage: () => import("./pdf/pdf-to-image").then((m) => m.default),
   fillPdfForm: () => import("./pdf/fill-form").then((m) => m.default),
   signPdf: () => import("./pdf/sign").then((m) => m.default),
+  editPdf: () => import("./pdf/edit").then((m) => m.default),
 
   // Image
   imageConvert: () => import("./image/convert").then((m) => m.default),
@@ -55,6 +56,7 @@ export const processorRuntimes: Record<ProcessorId, ProcessorRuntime> = {
   pdfToImage: "worker",
   fillPdfForm: "worker",
   signPdf: "worker",
+  editPdf: "worker",
   imageConvert: "worker",
   imageCompress: "worker",
   imageResize: "worker",

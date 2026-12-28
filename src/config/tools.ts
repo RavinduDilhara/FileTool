@@ -194,6 +194,37 @@ export const tools: ToolConfig[] = [
     settings: [{ ...PAGES_FIELD, defaultValue: "" }],
   },
   {
+    /*
+     * The all-in-one editor. Every other PDF tool here does one thing and is
+     * a better landing page for it; this is the one people arrive at already
+     * knowing they want to "edit a PDF" without being able to name the
+     * operation. It reuses the same processors and the same worker - only the
+     * panel is different.
+     */
+    slug: "pdf-editor",
+    category: "pdf",
+    translationKey: "pdfEditor",
+    icon: "SquarePen",
+    acceptedExtensions: [".pdf"],
+    acceptedMimeTypes: [MIME.pdf],
+    outputExtension: "pdf",
+    processor: "editPdf",
+    contentKey: "pdfEditor",
+    customUi: "pdf-editor",
+    searchTerms: [
+      "edit",
+      "editor",
+      "annotate",
+      "markup",
+      "highlight",
+      "redact",
+      "draw",
+      "stamp",
+      "acroform",
+    ],
+    featured: true,
+  },
+  {
     slug: "fill-pdf-form",
     category: "pdf",
     translationKey: "fillPdfForm",
