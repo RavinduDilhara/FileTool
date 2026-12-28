@@ -1,0 +1,537 @@
+{
+  "site": {
+    "title": "FileTools — convertir des fichiers dans votre navigateur",
+    "description": "Convertissez, fusionnez et formatez documents, feuilles de calcul et images. Vos fichiers ne quittent jamais votre appareil."
+  },
+  "navigation": {
+    "language": "Langue",
+    "privacyNote": "Tout le traitement se fait dans votre navigateur. Aucun fichier n'est téléversé.",
+    "home": "Accueil",
+    "breadcrumb": "Fil d'Ariane"
+  },
+  "home": {
+    "heroTitle": "Des outils de fichiers qui tournent dans votre navigateur",
+    "heroSubtitle": "Convertissez et modifiez vos documents sans les téléverser. Vos fichiers restent sur votre appareil.",
+    "popularTools": "Outils populaires",
+    "allTools": "Tous les outils",
+    "searchLabel": "Rechercher des outils",
+    "searchPlaceholder": "Rechercher des outils",
+    "searchEmpty": "Aucun outil ne correspond à votre recherche.",
+    "searchError": "La recherche est indisponible. Vérifiez votre connexion et réessayez.",
+    "searchHint": "Saisissez un format ou une tâche, par exemple « pdf en jpg ».",
+    "browseByCategory": "Parcourir par catégorie",
+    "badgePrivate": "100 % privé",
+    "badgeFree": "Sans inscription",
+    "badgeOffline": "Fonctionne hors ligne"
+  },
+  "common": {
+    "selectFile": "Sélectionner des fichiers",
+    "dragAndDrop": "Glissez-déposez vos fichiers ici",
+    "supportedFormats": "Formats pris en charge : {formats}",
+    "anyFormat": "Tout type de fichier",
+    "settings": "Paramètres",
+    "convert": "Convertir",
+    "cancel": "Annuler",
+    "clearFiles": "Effacer les fichiers",
+    "remove": "Supprimer le fichier",
+    "processing": "Traitement en cours…",
+    "download": "Télécharger",
+    "resultReady": "Votre fichier est prêt",
+    "resultsReady": "Vos fichiers sont prêts ({count})",
+    "warnings": "À noter",
+    "tryAgain": "Réessayer",
+    "notFoundTitle": "Page introuvable",
+    "notFoundBody": "L'outil que vous cherchez n'existe pas.",
+    "faqTitle": "Questions fréquentes",
+    "relatedTools": "Outils associés",
+    "toolCount": "{count, plural, one {# outil} other {# outils}}",
+    "backToAllTools": "Tous les outils",
+    "downloadZip": "Tout télécharger en ZIP ({count})",
+    "preparingZip": "Préparation du ZIP…",
+    "partialSuccess": "{done} fichiers sur {total} ont été convertis.",
+    "cancelledPartial": "Annulé — {done} fichiers sur {total} avaient déjà été convertis.",
+    "failedFiles": "Ces fichiers n'ont pas pu être convertis",
+    "showPreview": "Afficher l'aperçu",
+    "previewUnavailable": "Aperçu indisponible.",
+    "previewEmpty": "Il n'y a aucune ligne à prévisualiser.",
+    "previewTruncated": "Affichage des {rows} premières lignes.",
+    "pageCount": "{count, plural, one {# page} other {# pages}}",
+    "readingForm": "Lecture du formulaire…",
+    "noFormFields": "Aucun champ à remplir",
+    "noFormFieldsBody": "Ce PDF ne contient aucun champ de formulaire. Utilisez Signer un PDF pour placer du texte ou une signature où vous voulez.",
+    "formFields": "Champs du formulaire",
+    "fieldCount": "{count, plural, one {# champ} other {# champs}}",
+    "signaturePad": "Zone de dessin de la signature",
+    "signatureHint": "Dessinez à la souris, au doigt ou au stylet.",
+    "drawSignature": "Dessiner la signature",
+    "placeSignature": "Placer la signature",
+    "addOther": "Ajouter",
+    "addText": "Ajouter du texte",
+    "addDate": "Ajouter la date",
+    "textPlaceholder": "Votre texte",
+    "nothingPlaced": "Rien de placé pour l’instant.",
+    "itemsPlaced": "{count, plural, one {# élément placé} other {# éléments placés}}",
+    "pageOf": "Page {current} sur {total}",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "clear": "Effacer",
+    "text": "Texte",
+    "fontSize": "Taille"
+  },
+  "progress": {
+    "readingFile": "Lecture du fichier…",
+    "parsing": "Analyse en cours…",
+    "mergingFile": "Fusion du fichier {current} sur {total}…",
+    "writingOutput": "Écriture du résultat…",
+    "writingPart": "Écriture de la partie {current} sur {total}…",
+    "selectingPages": "Sélection des pages…",
+    "rotatingPages": "Rotation des pages…",
+    "convertingImage": "Conversion de l'image {current} sur {total}…",
+    "compressingImage": "Compression de l'image {current} sur {total}…",
+    "resizingImage": "Redimensionnement de l'image {current} sur {total}…",
+    "addingImage": "Ajout de l'image {current} sur {total}…",
+    "renderingPage": "Rendu de la page {current} sur {total}…",
+    "convertingSheet": "Conversion de la feuille « {name} »…",
+    "encoding": "Encodage…",
+    "decoding": "Décodage…",
+    "batchItem": "Traitement de « {name} » ({current} sur {total})…",
+    "fillingFields": "Remplissage des champs…",
+    "placingItems": "Placement des éléments…"
+  },
+  "settings": {
+    "addBookmarkPerFile": {
+      "label": "Ajouter un signet pour chaque fichier source"
+    },
+    "pages": {
+      "label": "Pages",
+      "hint": "Par exemple 1-3, 5, 8- . Laissez « all » pour toutes les pages.",
+      "placeholder": "all"
+    },
+    "mode": {
+      "label": "Mode",
+      "options": {
+        "everyPage": "Un fichier par page",
+        "ranges": "Un fichier par plage",
+        "fit": "Ajuster dans la largeur et la hauteur",
+        "width": "Imposer la largeur, garder les proportions",
+        "height": "Imposer la hauteur, garder les proportions",
+        "stretch": "Étirer à la taille exacte"
+      }
+    },
+    "angle": {
+      "label": "Rotation",
+      "options": {
+        "d90": "90° dans le sens horaire",
+        "d180": "180°",
+        "d270": "270° dans le sens horaire"
+      }
+    },
+    "pageSize": {
+      "label": "Format de page",
+      "options": {
+        "fit": "Adapter à chaque image",
+        "a4": "A4",
+        "letter": "US Letter"
+      }
+    },
+    "margin": {
+      "label": "Marge (pt)"
+    },
+    "format": {
+      "label": "Format de sortie",
+      "options": {
+        "png": "PNG",
+        "jpeg": "JPG",
+        "webp": "WebP",
+        "keep": "Conserver le format d'origine"
+      }
+    },
+    "scale": {
+      "label": "Échelle",
+      "hint": "2 correspond à environ 144 ppp. Les valeurs élevées consomment plus de mémoire."
+    },
+    "quality": {
+      "label": "Qualité (%)",
+      "hint": "Ignoré pour le PNG, qui est sans perte."
+    },
+    "maxWidth": {
+      "label": "Largeur maximale (px)",
+      "hint": "0 conserve la largeur d'origine."
+    },
+    "width": {
+      "label": "Largeur (px)"
+    },
+    "height": {
+      "label": "Hauteur (px)"
+    },
+    "sheets": {
+      "label": "Feuilles",
+      "options": {
+        "first": "Première feuille uniquement",
+        "all": "Toutes les feuilles"
+      }
+    },
+    "shape": {
+      "label": "Structure",
+      "options": {
+        "records": "Objets, première ligne comme clés",
+        "arrays": "Tableaux de lignes brutes"
+      }
+    },
+    "indent": {
+      "label": "Indentation",
+      "options": {
+        "two": "2 espaces",
+        "four": "4 espaces",
+        "tab": "Tabulation"
+      }
+    },
+    "delimiter": {
+      "label": "Séparateur",
+      "options": {
+        "auto": "Détecter automatiquement",
+        "comma": "Virgule ( , )",
+        "semicolon": "Point-virgule ( ; )",
+        "tab": "Tabulation",
+        "pipe": "Barre verticale ( | )"
+      }
+    },
+    "sortKeys": {
+      "label": "Trier les clés par ordre alphabétique"
+    },
+    "urlSafe": {
+      "label": "Alphabet compatible URL ( - et _ )"
+    },
+    "wrap": {
+      "label": "Longueur de ligne",
+      "hint": "0 écrit une seule longue ligne. 64 ou 76 conviennent à MIME et PEM."
+    },
+    "outputName": {
+      "label": "Nom du fichier de sortie",
+      "hint": "Laissez vide pour réutiliser le nom du fichier source.",
+      "placeholder": "decoded.bin"
+    },
+    "flatten": {
+      "label": "Aplatir",
+      "hint": "Fixer les réponses dans la page pour que le formulaire ne soit plus modifiable."
+    }
+  },
+  "howTo": {
+    "mergeFiles": {
+      "title": "Comment fusionner des fichiers",
+      "body": "Sélectionnez au moins deux fichiers. Ils sont combinés dans l'ordre affiché : retirez un fichier puis rajoutez-le pour le placer à la fin. Le résultat est téléchargé directement sur votre appareil."
+    },
+    "pageSelection": {
+      "title": "Comment choisir les pages",
+      "body": "Indiquez les numéros de page sous forme de liste ou de plages — 1-3, 5 et 8- fonctionnent tous, et « all » sélectionne toutes les pages. La numérotation commence à 1, exactement comme dans votre lecteur."
+    },
+    "imagesToPdf": {
+      "title": "Comment transformer des images en PDF",
+      "body": "Sélectionnez une ou plusieurs images ; chacune devient une page dans l'ordre affiché. « Adapter à chaque image » crée des pages à la taille de l'image, tandis que A4 et US Letter centrent l'image sur une page fixe avec la marge choisie."
+    },
+    "pdfToImages": {
+      "title": "Comment transformer un PDF en images",
+      "body": "Sélectionnez un PDF et choisissez une échelle — 2 offre un bon compromis entre netteté et mémoire. Chaque page sélectionnée devient un fichier image distinct. Les documents volumineux ou les échelles élevées consomment beaucoup de mémoire sur mobile."
+    },
+    "imageConvert": {
+      "title": "Comment convertir des images",
+      "body": "Sélectionnez une ou plusieurs images et choisissez le format de sortie. Les dimensions restent inchangées. Les zones transparentes deviennent blanches lors de la conversion en JPG, qui ne gère pas la transparence."
+    },
+    "imageCompress": {
+      "title": "Comment compresser des images",
+      "body": "Baissez la qualité jusqu'à obtenir une taille acceptable ; 60 à 80 convient à la plupart des photographies. Limiter la largeur maximale fait souvent gagner bien plus que la qualité seule. Les fichiers déjà optimisés peuvent grossir au lieu de rétrécir — vous serez averti le cas échéant."
+    },
+    "imageResize": {
+      "title": "Comment redimensionner des images",
+      "body": "Choisissez la façon d'appliquer la taille cible : ajuster dans les deux dimensions, imposer une dimension en gardant les proportions, ou étirer à la taille exacte. Les images ne sont jamais agrandies au-delà de leurs dimensions d'origine."
+    },
+    "spreadsheetConvert": {
+      "title": "Comment convertir des données tabulaires",
+      "body": "Sélectionnez votre fichier et vérifiez les paramètres de séparateur et de structure avant de convertir. Les champs entre guillemets contenant des virgules ou des sauts de ligne sont traités correctement. Les formules sont converties en leur dernière valeur calculée."
+    },
+    "textTransform": {
+      "title": "Comment utiliser cet outil",
+      "body": "Sélectionnez un fichier, ajustez les paramètres si nécessaire, puis cliquez sur Convertir. Tout s'exécute dans votre navigateur : rien n'est téléversé et la taille des fichiers n'est limitée que par la mémoire de votre appareil."
+    },
+    "pdfEdit": {
+      "title": "Comment modifier un PDF ici",
+      "body": "Sélectionnez votre fichier : il s’ouvre dans votre navigateur et rien n’est envoyé. Pour un formulaire, chaque champ est lu dans le document et présenté comme une saisie ordinaire. Pour signer, dessinez votre signature une fois puis faites-la glisser sur la page ; ajoutez du texte ou la date du jour de la même façon. Appuyez sur Convertir pour enregistrer un nouveau PDF."
+    }
+  },
+  "warnings": {
+    "unknown": "Un fichier n'a pas pu être traité. {detail}",
+    "skippedUnreadableFile": "Un fichier n'a pas pu être lu et a été ignoré : {detail}",
+    "bookmarksUnsupported": "Les signets par fichier ne sont pas encore pris en charge et n'ont pas été ajoutés.",
+    "compressionGrewFile": "Ce fichier a grossi : il est probablement déjà optimisé : {detail}",
+    "transcodedToPng": "Les formats autres que JPG et PNG ont été convertis en PNG, ce qui peut augmenter la taille des photographies.",
+    "fieldNotWritten": "« {field} » n’a pas pu être rempli : il contient peut-être des caractères que la police du formulaire ne gère pas.",
+    "flattenFailed": "Le formulaire a été rempli mais n’a pas pu être aplati : les champs restent modifiables.",
+    "allFieldsReadOnly": "Tous les champs de ce PDF sont en lecture seule, rien ne peut être rempli.",
+    "visualSignatureOnly": "Ceci pose une image de votre signature sur la page. Ce n’est pas une signature numérique cryptographique.",
+    "overlayPageMissing": "La page {page} n’existe pas dans ce document ; un élément a été ignoré.",
+    "overlayImageFailed": "Une image de signature n’a pas pu être ajoutée.",
+    "overlayTextFailed": "Une partie du texte n’a pas pu être ajoutée : elle contient peut-être des caractères non pris en charge."
+  },
+  "errors": {
+    "noFileSelected": "Sélectionnez un fichier pour continuer.",
+    "needAtLeastTwoFiles": "Sélectionnez au moins deux fichiers PDF à fusionner.",
+    "tooManyFiles": "Ne sélectionnez pas plus de {max} fichiers.",
+    "tooLarge": "Les fichiers sélectionnés dépassent la limite de {max} octets pour cet outil.",
+    "emptyFile": "{name} est vide.",
+    "unsupportedType": "{name} n'est pas pris en charge. Formats acceptés : {accepted}.",
+    "invalidJson": "Le fichier ne contient pas de JSON valide. {detail}",
+    "noReadablePages": "Aucun des fichiers sélectionnés n'a pu être lu.",
+    "invalidPageRange": "« {detail} » n'est pas une page ou une plage valide.",
+    "descendingPageRange": "« {detail} » se termine avant de commencer.",
+    "pageOutOfRange": "Ce document compte moins de {detail} pages.",
+    "emptyPageRange": "Indiquez au moins une page ou une plage.",
+    "wouldDeleteEveryPage": "Cela supprimerait toutes les pages. Conservez-en au moins une.",
+    "invalidRotation": "Choisissez une rotation de 90, 180 ou 270 degrés.",
+    "pdfEncrypted": "Ce PDF est protégé par mot de passe. Déverrouillez-le avant de convertir.",
+    "pdfUnreadable": "Ce PDF n'a pas pu être lu. Il est peut-être endommagé.",
+    "imageDecodeFailed": "Cette image n'a pas pu être décodée. Votre navigateur ne prend peut-être pas en charge ce format.",
+    "canvasUnavailable": "Votre navigateur n'a pas fourni de surface de dessin pour cette conversion.",
+    "unsupportedOutputFormat": "Choisissez PNG, JPG ou WebP comme format de sortie.",
+    "workbookUnreadable": "Cette feuille de calcul n'a pas pu être lue. Elle est peut-être endommagée ou protégée par mot de passe.",
+    "workbookEmpty": "Ce classeur ne contient aucune feuille.",
+    "sheetNotFound": "La feuille « {detail} » est introuvable.",
+    "csvUnreadable": "Le séparateur n'a pas pu être déterminé. {detail}",
+    "csvEmpty": "Ce fichier ne contient aucune ligne.",
+    "jsonEmptyArray": "Le tableau JSON est vide, il n'y a rien à convertir.",
+    "jsonNotTabular": "Ce JSON est une valeur unique. Fournissez un objet ou un tableau d'objets.",
+    "invalidBase64": "Ces données Base64 ne sont pas valides.",
+    "unknown": "Une erreur est survenue. {detail}",
+    "zipFailed": "Le fichier ZIP n'a pas pu être créé.",
+    "zipEmpty": "Il n'y a rien à mettre dans un ZIP.",
+    "nothingToPlace": "Ajoutez une signature, du texte ou une date avant d’enregistrer."
+  },
+  "categories": {
+    "pdf": {
+      "name": "Outils PDF",
+      "title": "Outils PDF",
+      "description": "Fusionnez, divisez, faites pivoter et convertissez vos PDF dans le navigateur. Rien n'est envoyé."
+    },
+    "word": {
+      "name": "Outils Word",
+      "title": "Outils Word",
+      "description": "Convertissez et modifiez des documents Word dans le navigateur. Rien n'est envoyé."
+    },
+    "excel": {
+      "name": "Outils Excel",
+      "title": "Outils Excel",
+      "description": "Convertissez des classeurs Excel en CSV et JSON, et recréez-les à partir de données. Rien n'est envoyé."
+    },
+    "csv": {
+      "name": "Outils CSV",
+      "title": "Outils CSV",
+      "description": "Convertissez des fichiers CSV vers et depuis JSON et Excel dans le navigateur. Rien n'est envoyé."
+    },
+    "image": {
+      "name": "Outils d'image",
+      "title": "Outils d'image",
+      "description": "Convertissez, compressez et redimensionnez des images JPG, PNG et WebP dans le navigateur. Rien n'est envoyé."
+    },
+    "text": {
+      "name": "Outils texte et développeur",
+      "title": "Outils texte et développeur",
+      "description": "Formatez du JSON et encodez ou décodez du Base64 dans le navigateur. Rien n'est envoyé."
+    },
+    "other": {
+      "name": "Autres outils",
+      "title": "Autres outils",
+      "description": "D'autres utilitaires de fichiers pour le navigateur. Rien n'est envoyé."
+    }
+  },
+  "tools": {
+    "mergePdf": {
+      "title": "Fusionner des PDF",
+      "description": "Combinez plusieurs fichiers PDF en un seul document."
+    },
+    "splitPdf": {
+      "title": "Diviser un PDF",
+      "description": "Divisez un PDF en plusieurs fichiers, par page ou par plage."
+    },
+    "rotatePdf": {
+      "title": "Faire pivoter un PDF",
+      "description": "Faites pivoter les pages choisies de 90, 180 ou 270 degrés."
+    },
+    "deletePdfPages": {
+      "title": "Supprimer des pages d'un PDF",
+      "description": "Retirez des pages d'un PDF et conservez tout le reste."
+    },
+    "extractPdfPages": {
+      "title": "Extraire des pages d'un PDF",
+      "description": "Ne gardez que les pages choisies, dans un nouveau PDF."
+    },
+    "jpgToPdf": {
+      "title": "JPG en PDF",
+      "description": "Réunissez des photos JPG dans un seul document PDF."
+    },
+    "pngToPdf": {
+      "title": "PNG en PDF",
+      "description": "Réunissez des images PNG dans un seul document PDF."
+    },
+    "imageToPdf": {
+      "title": "Image en PDF",
+      "description": "Combinez des images JPG, PNG et WebP dans un PDF."
+    },
+    "pdfToJpg": {
+      "title": "PDF en JPG",
+      "description": "Enregistrez chaque page d'un PDF comme image JPG."
+    },
+    "pdfToPng": {
+      "title": "PDF en PNG",
+      "description": "Enregistrez chaque page d'un PDF comme image PNG sans perte."
+    },
+    "jpgToPng": {
+      "title": "JPG en PNG",
+      "description": "Convertissez des photos JPG en images PNG sans perte."
+    },
+    "pngToJpg": {
+      "title": "PNG en JPG",
+      "description": "Convertissez des images PNG en photos JPG plus légères."
+    },
+    "webpToJpg": {
+      "title": "WebP en JPG",
+      "description": "Convertissez des images WebP en fichiers JPG universellement lisibles."
+    },
+    "jpgToWebp": {
+      "title": "JPG en WebP",
+      "description": "Convertissez des photos JPG en images WebP plus légères."
+    },
+    "pngToWebp": {
+      "title": "PNG en WebP",
+      "description": "Convertissez des images PNG en fichiers WebP plus légers."
+    },
+    "imageConvert": {
+      "title": "Convertisseur d'images",
+      "description": "Convertissez entre PNG, JPG et WebP sans changer la taille."
+    },
+    "imageCompress": {
+      "title": "Compresseur d'images",
+      "description": "Réduisez la taille en baissant la qualité et en limitant la largeur."
+    },
+    "imageResize": {
+      "title": "Redimensionneur d'images",
+      "description": "Redimensionnez à des dimensions exactes ou ajustez dans un cadre."
+    },
+    "excelToCsv": {
+      "title": "Excel en CSV",
+      "description": "Convertissez des feuilles Excel en fichiers CSV."
+    },
+    "excelToJson": {
+      "title": "Excel en JSON",
+      "description": "Convertissez des feuilles Excel en objets ou lignes JSON."
+    },
+    "csvToExcel": {
+      "title": "CSV en Excel",
+      "description": "Transformez un fichier CSV en classeur Excel."
+    },
+    "jsonToExcel": {
+      "title": "JSON en Excel",
+      "description": "Transformez des enregistrements JSON en classeur Excel."
+    },
+    "csvToJson": {
+      "title": "CSV en JSON",
+      "description": "Convertissez des lignes CSV en objets ou tableaux JSON."
+    },
+    "jsonToCsv": {
+      "title": "JSON en CSV",
+      "description": "Convertissez des enregistrements JSON en fichier CSV."
+    },
+    "jsonFormat": {
+      "title": "Formateur JSON",
+      "description": "Formatez, validez et triez éventuellement les clés d'un fichier JSON."
+    },
+    "base64Encode": {
+      "title": "Encodeur Base64",
+      "description": "Encodez n'importe quel fichier en texte Base64, au besoin compatible URL."
+    },
+    "base64Decode": {
+      "title": "Décodeur Base64",
+      "description": "Décodez du texte Base64 pour retrouver le fichier d'origine."
+    },
+    "fillPdfForm": {
+      "title": "Remplir un formulaire PDF",
+      "description": "Ouvrez un PDF à remplir, complétez ses champs dans le navigateur et enregistrez."
+    },
+    "signPdf": {
+      "title": "Signer un PDF",
+      "description": "Dessinez votre signature, placez-la où vous voulez et ajoutez du texte ou une date."
+    }
+  },
+  "faq": {
+    "shared": {
+      "q1": "Mes fichiers sont-ils envoyés sur un serveur ?",
+      "a1": "Non. Chaque conversion s'exécute dans votre navigateur grâce à JavaScript et aux Web Workers. Vos fichiers ne quittent jamais votre appareil, et rien n'est conservé ni journalisé.",
+      "q2": "Y a-t-il une limite de taille ?",
+      "a2": "Il n'y a pas de limite serveur, puisqu'il n'y a pas de serveur. La vraie limite est la mémoire de votre appareil : les fichiers sont gardés en RAM pendant le traitement, les documents très volumineux peuvent donc échouer sur téléphone ou sur un ordinateur ancien.",
+      "q3": "Dois-je installer quelque chose ou créer un compte ?",
+      "a3": "Non. Les outils fonctionnent dans tout navigateur moderne, sans installation, sans inscription et sans filigrane."
+    },
+    "mergeFiles": {
+      "q1": "Dans quel ordre mes fichiers sont-ils assemblés ?",
+      "a1": "Dans l'ordre de la liste de fichiers. Retirez un fichier puis rajoutez-le pour le déplacer à la fin.",
+      "q2": "Les liens et les signets sont-ils conservés ?",
+      "a2": "Le contenu des pages, les liens et les signets sont repris. Les champs de formulaire interactifs et les signatures numériques ne survivent pas nécessairement à une fusion : vérifiez le résultat si vos documents en contiennent."
+    },
+    "pageSelection": {
+      "q1": "Comment saisir les numéros de page ?",
+      "a1": "Des pages isolées et des plages séparées par des virgules, par exemple 1-3,5,8-. Laissez le champ vide ou saisissez « tout » pour prendre toutes les pages.",
+      "q2": "La première page compte-t-elle comme page 1 ?",
+      "a2": "Oui. La numérotation commence à 1 et correspond à celle de votre lecteur PDF, vous pouvez donc lire les numéros directement."
+    },
+    "imagesToPdf": {
+      "q1": "Puis-je réunir plusieurs images dans un seul PDF ?",
+      "a1": "Oui. Sélectionnez plusieurs images : elles deviennent un seul PDF, une image par page, dans l'ordre affiché.",
+      "q2": "Quel format de page est utilisé ?",
+      "a2": "Vous pouvez conserver les dimensions de chaque image ou les ajuster à un format standard comme A4 ou Letter dans les paramètres."
+    },
+    "pdfToImages": {
+      "q1": "Quelle est la résolution des images exportées ?",
+      "a1": "Les pages sont rendues à l'échelle choisie dans les paramètres. Une échelle plus élevée donne des images plus nettes et des fichiers plus lourds.",
+      "q2": "L'outil extrait-il les images intégrées ou rend-il la page ?",
+      "a2": "Il rend chaque page telle qu'elle apparaît, texte et graphiques vectoriels compris. Il n'extrait pas les photos d'origine intégrées au fichier."
+    },
+    "imageConvert": {
+      "q1": "La transparence est-elle conservée ?",
+      "a1": "PNG et WebP conservent la transparence. JPG non : les zones transparentes reçoivent un fond uni lors de la conversion en JPG.",
+      "q2": "La conversion dégrade-t-elle la qualité ?",
+      "a2": "La conversion en PNG est sans perte. En JPG ou WebP l'image est réencodée : le résultat dépend du réglage de qualité choisi."
+    },
+    "imageCompress": {
+      "q1": "De combien mon image va-t-elle rétrécir ?",
+      "a1": "Cela dépend de l'image et du réglage de qualité. Les photographies perdent souvent la moitié de leur poids ou plus à une qualité de 80 sans différence visible, tandis que les images déjà compressées gagnent beaucoup moins.",
+      "q2": "La compression est-elle réversible ?",
+      "a2": "Non. La compression avec perte supprime définitivement des détails : conservez votre original si vous pouvez en avoir besoin."
+    },
+    "imageResize": {
+      "q1": "Le redimensionnement déforme-t-il mon image ?",
+      "a1": "Pas en mode « ajuster », celui par défaut, qui préserve les proportions dans les dimensions indiquées. Choisissez « étirer » uniquement si vous voulez des dimensions exactes.",
+      "q2": "Puis-je agrandir une petite image ?",
+      "a2": "Le mode ajuster n'agrandit jamais, car augmenter la taille n'ajoute aucun détail et ne fait qu'adoucir l'image. Utilisez le mode largeur ou hauteur s'il vous faut vraiment une sortie plus grande."
+    },
+    "spreadsheetConvert": {
+      "q1": "Quelle feuille est convertie ?",
+      "a1": "La première par défaut. Choisissez « toutes les feuilles » dans les paramètres pour exporter l'ensemble du classeur.",
+      "q2": "Comment les dates et les formules sont-elles traitées ?",
+      "a2": "Ce sont les résultats des formules qui sont exportés, pas les formules elles-mêmes, et les dates sont écrites au format ISO (AAAA-MM-JJ) pour rester non ambiguës d'une langue à l'autre."
+    },
+    "textTransform": {
+      "q1": "Mon texte est-il envoyé quelque part pour être traité ?",
+      "a1": "Non. L'analyse, le formatage et l'encodage se font entièrement dans votre navigateur.",
+      "q2": "Que se passe-t-il si mon fichier n'est pas valide ?",
+      "a2": "Vous recevez une erreur qui nomme le problème, par exemple la position du caractère inattendu dans un fichier JSON, et rien n'est téléchargé."
+    },
+    "pdfEdit": {
+      "q1": "Puis-je modifier le texte déjà présent dans le PDF ?",
+      "a1": "Non. Un PDF stocke des glyphes positionnés et non des paragraphes modifiables, et la police d’origine n’est généralement intégrée que partiellement : retaper un mot est impossible dans un navigateur. Vous pouvez en revanche poser du texte par-dessus.",
+      "q2": "Est-ce une signature électronique juridiquement valable ?",
+      "a2": "Non. Cet outil dessine une image de votre signature sur la page, ce que demandent la plupart des documents. Il n’applique pas de certificat cryptographique, qui exigerait une clé privée et une autorité de certification.",
+      "q3": "À quoi sert « aplatir » ?",
+      "a3": "Cela fusionne vos réponses dans la page : les champs ne sont plus modifiables. Utilisez-le pour envoyer le formulaire terminé. Laissez-le désactivé si vous voulez pouvoir corriger plus tard.",
+      "q4": "Mon PDF n’a aucun champ à remplir.",
+      "a4": "Ce n’est donc pas un formulaire, mais un simple document avec des lignes imprimées. Utilisez plutôt Signer un PDF et placez du texte où vous le souhaitez."
+    }
+  }
+}

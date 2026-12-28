@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens.
+ *
+ * Declared as CSS custom properties rather than hard-coded through the markup
+ * so the palette has ONE definition. Every surface, border and shadow below is
+ * referenced by name, which is also what makes a future dark theme a change to
+ * this block rather than a sweep through forty components.
+ */
+@theme {
+  --color-brand-50: oklch(0.97 0.02 295);
+  --color-brand-100: oklch(0.94 0.04 295);
+  --color-brand-500: oklch(0.6 0.22 295);
+  --color-brand-600: oklch(0.54 0.23 295);
+  --color-brand-700: oklch(0.47 0.21 295);
+
+  /* Soft, tinted elevation. A neutral grey shadow reads as dirt on a colourful
+     surface; tinting it toward the brand hue keeps cards feeling lit. */
+  --shadow-card: 0 1px 2px oklch(0.45 0.1 295 / 0.06),
+    0 8px 24px -12px oklch(0.45 0.1 295 / 0.18);
+  --shadow-card-hover: 0 2px 4px oklch(0.45 0.1 295 / 0.08),
+    0 18px 40px -16px oklch(0.45 0.1 295 / 0.3);
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  @apply text-slate-900 antialiased;
+  /*
+   * A single very soft wash behind everything. Two widely-spaced colour stops
+   * at low alpha, so it reads as light rather than as a gradient: the page
+   * should feel warm without competing with the tool cards on top of it.
+   */
+  background-color: #fbfbfe;
+  background-image:
+    radial-gradient(
+      62rem 38rem at 12% -8%,
+      oklch(0.93 0.07 295 / 0.55),
+      transparent 60%
+    ),
+    radial-gradient(
+      55rem 34rem at 92% 2%,
+      oklch(0.93 0.07 200 / 0.45),
+      transparent 60%
+    );
+  background-attachment: fixed;
+}
+
+/* One focus treatment for the whole app, so nothing has to re-invent it. */
+*:focus-visible {
+  @apply outline-none ring-2 ring-brand-500/60 ring-offset-2 ring-offset-white;
+}
+
+::selection {
+  background-color: oklch(0.6 0.22 295 / 0.22);
+}

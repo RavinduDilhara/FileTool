@@ -1,0 +1,6 @@
+# Intentionally no rule for "/".
+#
+# `/` is served by the index.html that scripts/postbuild.mjs writes, which picks
+# the visitor's language from navigator.languages in the browser. A host-level
+# 302 to /en/ would fire before that script ever ran and force English on
+# everyone, which is the decision that page exists to make properly.

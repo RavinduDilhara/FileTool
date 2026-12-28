@@ -1,0 +1,12 @@
+# Cross-origin isolation is required for SharedArrayBuffer (tesseract.js and any
+# wasm-threaded converter). Scope it to the routes that need it: COEP blocks
+# third-party subresources site-wide, which breaks analytics and embeds.
+#
+# Uncomment once OCR lands in Phase 4, and self-host every asset on these routes.
+# /*/tools/ocr-pdf/*
+#   Cross-Origin-Opener-Policy: same-origin
+#   Cross-Origin-Embedder-Policy: require-corp
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin

@@ -1,0 +1,537 @@
+{
+  "site": {
+    "title": "FileTools — convert files in your browser",
+    "description": "Convert, merge and format documents, spreadsheets and images. Files never leave your device."
+  },
+  "navigation": {
+    "language": "Language",
+    "privacyNote": "All processing happens in your browser. Files are never uploaded.",
+    "home": "Home",
+    "breadcrumb": "Breadcrumb"
+  },
+  "home": {
+    "heroTitle": "File tools that run in your browser",
+    "heroSubtitle": "Convert and edit documents without uploading them anywhere. Your files stay on your device.",
+    "popularTools": "Popular tools",
+    "allTools": "All tools",
+    "searchLabel": "Search tools",
+    "searchPlaceholder": "Search tools",
+    "searchEmpty": "No tools match your search.",
+    "searchError": "Search is unavailable. Check your connection and try again.",
+    "searchHint": "Type a format or a task, for example “pdf to jpg”.",
+    "browseByCategory": "Browse by category",
+    "badgePrivate": "100% private",
+    "badgeFree": "No sign-up",
+    "badgeOffline": "Works offline"
+  },
+  "common": {
+    "selectFile": "Select files",
+    "dragAndDrop": "Drag and drop your files here",
+    "supportedFormats": "Supported formats: {formats}",
+    "anyFormat": "Any file type",
+    "settings": "Settings",
+    "convert": "Convert",
+    "cancel": "Cancel",
+    "clearFiles": "Clear files",
+    "remove": "Remove file",
+    "processing": "Processing…",
+    "download": "Download",
+    "resultReady": "Your file is ready",
+    "resultsReady": "Your files are ready ({count})",
+    "warnings": "Please note",
+    "tryAgain": "Try again",
+    "notFoundTitle": "Page not found",
+    "notFoundBody": "The tool you are looking for does not exist.",
+    "faqTitle": "Frequently asked questions",
+    "relatedTools": "Related tools",
+    "toolCount": "{count, plural, one {# tool} other {# tools}}",
+    "backToAllTools": "All tools",
+    "downloadZip": "Download all as ZIP ({count})",
+    "preparingZip": "Preparing ZIP…",
+    "partialSuccess": "{done} of {total} files were converted.",
+    "cancelledPartial": "Cancelled — {done} of {total} files were converted before stopping.",
+    "failedFiles": "These files could not be converted",
+    "showPreview": "Show preview",
+    "previewUnavailable": "Preview unavailable.",
+    "previewEmpty": "There are no rows to preview.",
+    "previewTruncated": "Showing the first {rows} rows.",
+    "pageCount": "{count, plural, one {# page} other {# pages}}",
+    "readingForm": "Reading the form…",
+    "noFormFields": "No fillable fields",
+    "noFormFieldsBody": "This PDF has no form fields. Use Sign PDF to place text or a signature anywhere on the page.",
+    "formFields": "Form fields",
+    "fieldCount": "{count, plural, one {# field} other {# fields}}",
+    "signaturePad": "Signature drawing area",
+    "signatureHint": "Draw with your mouse, finger or stylus.",
+    "drawSignature": "Draw signature",
+    "placeSignature": "Place signature",
+    "addOther": "Add",
+    "addText": "Add text",
+    "addDate": "Add date",
+    "textPlaceholder": "Your text",
+    "nothingPlaced": "Nothing placed yet.",
+    "itemsPlaced": "{count, plural, one {# item placed} other {# items placed}}",
+    "pageOf": "Page {current} of {total}",
+    "previous": "Previous",
+    "next": "Next",
+    "clear": "Clear",
+    "text": "Text",
+    "fontSize": "Size"
+  },
+  "progress": {
+    "readingFile": "Reading file…",
+    "parsing": "Parsing…",
+    "mergingFile": "Merging file {current} of {total}…",
+    "writingOutput": "Writing output…",
+    "writingPart": "Writing part {current} of {total}…",
+    "selectingPages": "Selecting pages…",
+    "rotatingPages": "Rotating pages…",
+    "convertingImage": "Converting image {current} of {total}…",
+    "compressingImage": "Compressing image {current} of {total}…",
+    "resizingImage": "Resizing image {current} of {total}…",
+    "addingImage": "Adding image {current} of {total}…",
+    "renderingPage": "Rendering page {current} of {total}…",
+    "convertingSheet": "Converting sheet “{name}”…",
+    "encoding": "Encoding…",
+    "decoding": "Decoding…",
+    "batchItem": "Processing “{name}” ({current} of {total})…",
+    "fillingFields": "Filling fields…",
+    "placingItems": "Placing items…"
+  },
+  "settings": {
+    "addBookmarkPerFile": {
+      "label": "Add a bookmark for each source file"
+    },
+    "pages": {
+      "label": "Pages",
+      "hint": "For example 1-3, 5, 8- . Leave as “all” for every page.",
+      "placeholder": "all"
+    },
+    "mode": {
+      "label": "Mode",
+      "options": {
+        "everyPage": "One file per page",
+        "ranges": "One file per range",
+        "fit": "Fit inside width and height",
+        "width": "Match width, keep ratio",
+        "height": "Match height, keep ratio",
+        "stretch": "Stretch to exact size"
+      }
+    },
+    "angle": {
+      "label": "Rotation",
+      "options": {
+        "d90": "90° clockwise",
+        "d180": "180°",
+        "d270": "270° clockwise"
+      }
+    },
+    "pageSize": {
+      "label": "Page size",
+      "options": {
+        "fit": "Match each image",
+        "a4": "A4",
+        "letter": "US Letter"
+      }
+    },
+    "margin": {
+      "label": "Margin (pt)"
+    },
+    "format": {
+      "label": "Output format",
+      "options": {
+        "png": "PNG",
+        "jpeg": "JPG",
+        "webp": "WebP",
+        "keep": "Keep original format"
+      }
+    },
+    "scale": {
+      "label": "Scale",
+      "hint": "2 renders at roughly 144 dpi. Higher values use more memory."
+    },
+    "quality": {
+      "label": "Quality (%)",
+      "hint": "Ignored for PNG, which is lossless."
+    },
+    "maxWidth": {
+      "label": "Max width (px)",
+      "hint": "0 keeps the original width."
+    },
+    "width": {
+      "label": "Width (px)"
+    },
+    "height": {
+      "label": "Height (px)"
+    },
+    "sheets": {
+      "label": "Sheets",
+      "options": {
+        "first": "First sheet only",
+        "all": "All sheets"
+      }
+    },
+    "shape": {
+      "label": "Structure",
+      "options": {
+        "records": "Objects, using the first row as keys",
+        "arrays": "Arrays of raw rows"
+      }
+    },
+    "indent": {
+      "label": "Indentation",
+      "options": {
+        "two": "2 spaces",
+        "four": "4 spaces",
+        "tab": "Tab"
+      }
+    },
+    "delimiter": {
+      "label": "Delimiter",
+      "options": {
+        "auto": "Detect automatically",
+        "comma": "Comma ( , )",
+        "semicolon": "Semicolon ( ; )",
+        "tab": "Tab",
+        "pipe": "Pipe ( | )"
+      }
+    },
+    "sortKeys": {
+      "label": "Sort keys alphabetically"
+    },
+    "urlSafe": {
+      "label": "URL-safe alphabet ( - and _ )"
+    },
+    "wrap": {
+      "label": "Line length",
+      "hint": "0 writes one long line. 64 or 76 suit MIME and PEM."
+    },
+    "outputName": {
+      "label": "Output file name",
+      "hint": "Leave empty to reuse the input name.",
+      "placeholder": "decoded.bin"
+    },
+    "flatten": {
+      "label": "Flatten",
+      "hint": "Lock the answers into the page so the form can no longer be edited."
+    }
+  },
+  "howTo": {
+    "mergeFiles": {
+      "title": "How to merge files",
+      "body": "Select two or more files. They are combined in the order shown, so remove and re-add a file to move it to the end. The result downloads straight to your device."
+    },
+    "pageSelection": {
+      "title": "How to choose pages",
+      "body": "Enter page numbers as a list or as ranges — 1-3, 5, 8- all work, and “all” selects every page. Page numbers start at 1, exactly as they appear in your reader."
+    },
+    "imagesToPdf": {
+      "title": "How to turn images into a PDF",
+      "body": "Select one or more images; each becomes a page in the order shown. “Match each image” sizes every page to its image, while A4 and US Letter centre the image on a fixed page with the margin you choose."
+    },
+    "pdfToImages": {
+      "title": "How to turn a PDF into images",
+      "body": "Select a PDF and pick a scale — 2 is a good balance of sharpness and memory. Each selected page becomes a separate image file. Large or high-scale documents use a lot of memory on mobile devices."
+    },
+    "imageConvert": {
+      "title": "How to convert images",
+      "body": "Select one or more images and choose the output format. Dimensions are unchanged. Transparent areas become white when converting to JPG, which has no transparency."
+    },
+    "imageCompress": {
+      "title": "How to compress images",
+      "body": "Lower the quality until the size is acceptable; 60–80 suits most photographs. Capping the maximum width usually saves far more than quality alone. Already-optimised files can grow rather than shrink — you will be warned when that happens."
+    },
+    "imageResize": {
+      "title": "How to resize images",
+      "body": "Choose how the target size is applied: fit inside both dimensions, match one dimension and keep the aspect ratio, or stretch to the exact size. Images are never enlarged beyond their original dimensions."
+    },
+    "spreadsheetConvert": {
+      "title": "How to convert spreadsheet data",
+      "body": "Select your file and check the delimiter and structure settings before converting. Quoted fields containing commas or line breaks are handled correctly. Formulas are converted to their last calculated values."
+    },
+    "textTransform": {
+      "title": "How to use this tool",
+      "body": "Select a file, adjust the settings if you need to, then choose Convert. Everything runs in your browser, so nothing is uploaded and large files are limited only by your device's memory."
+    },
+    "pdfEdit": {
+      "title": "How to edit a PDF here",
+      "body": "Select your file and it is opened in your browser — nothing is uploaded. For a fillable form, every field is read out of the document and shown as an ordinary input. To sign, draw your signature once and drag it onto the page; you can add text or today’s date the same way. Press Convert to save a new PDF."
+    }
+  },
+  "warnings": {
+    "unknown": "A file could not be processed. {detail}",
+    "skippedUnreadableFile": "A file could not be read and was skipped: {detail}",
+    "bookmarksUnsupported": "Bookmarks per file are not supported yet and were not added.",
+    "compressionGrewFile": "This file got larger, so the original is probably already optimised: {detail}",
+    "transcodedToPng": "Formats other than JPG and PNG were converted to PNG, which can increase the file size of photographs.",
+    "fieldNotWritten": "“{field}” could not be filled in — it may contain characters the form’s font does not support.",
+    "flattenFailed": "The form was filled in but could not be flattened, so the fields are still editable.",
+    "allFieldsReadOnly": "Every field in this PDF is read-only, so nothing can be filled in.",
+    "visualSignatureOnly": "This places a picture of your signature on the page. It is not a cryptographic digital signature.",
+    "overlayPageMissing": "Page {page} is not in this document, so one item was skipped.",
+    "overlayImageFailed": "A signature image could not be added.",
+    "overlayTextFailed": "Some text could not be added — it may contain unsupported characters."
+  },
+  "errors": {
+    "noFileSelected": "Select a file to continue.",
+    "needAtLeastTwoFiles": "Select at least two PDF files to merge.",
+    "tooManyFiles": "Select no more than {max} files.",
+    "tooLarge": "The selected files exceed the {max} byte limit for this tool.",
+    "emptyFile": "{name} is empty.",
+    "unsupportedType": "{name} is not supported. Accepted formats: {accepted}.",
+    "invalidJson": "The file is not valid JSON. {detail}",
+    "noReadablePages": "None of the selected files could be read.",
+    "invalidPageRange": "“{detail}” is not a valid page or range.",
+    "descendingPageRange": "“{detail}” ends before it starts.",
+    "pageOutOfRange": "This document has fewer than {detail} pages.",
+    "emptyPageRange": "Enter at least one page or range.",
+    "wouldDeleteEveryPage": "That would delete every page. Leave at least one.",
+    "invalidRotation": "Choose a rotation of 90, 180 or 270 degrees.",
+    "pdfEncrypted": "This PDF is password protected. Unlock it before converting.",
+    "pdfUnreadable": "This PDF could not be read. It may be damaged.",
+    "imageDecodeFailed": "This image could not be decoded. The format may not be supported by your browser.",
+    "canvasUnavailable": "Your browser would not provide a drawing surface for this conversion.",
+    "unsupportedOutputFormat": "Choose PNG, JPG or WebP as the output format.",
+    "workbookUnreadable": "This spreadsheet could not be read. It may be damaged or password protected.",
+    "workbookEmpty": "This workbook has no sheets.",
+    "sheetNotFound": "Sheet “{detail}” was not found.",
+    "csvUnreadable": "The delimiter could not be determined. {detail}",
+    "csvEmpty": "This file has no rows.",
+    "jsonEmptyArray": "The JSON array is empty, so there is nothing to convert.",
+    "jsonNotTabular": "This JSON is a single value. Provide an object or an array of objects.",
+    "invalidBase64": "This is not valid Base64 data.",
+    "unknown": "Something went wrong. {detail}",
+    "zipFailed": "The ZIP file could not be created.",
+    "zipEmpty": "There is nothing to put in a ZIP.",
+    "nothingToPlace": "Add a signature, some text or a date before saving."
+  },
+  "tools": {
+    "mergePdf": {
+      "title": "Merge PDF",
+      "description": "Combine several PDF files into a single document."
+    },
+    "splitPdf": {
+      "title": "Split PDF",
+      "description": "Split a PDF into separate files, by page or by range."
+    },
+    "rotatePdf": {
+      "title": "Rotate PDF",
+      "description": "Rotate selected pages of a PDF by 90, 180 or 270 degrees."
+    },
+    "deletePdfPages": {
+      "title": "Delete PDF pages",
+      "description": "Remove pages from a PDF and keep everything else."
+    },
+    "extractPdfPages": {
+      "title": "Extract PDF pages",
+      "description": "Keep only the pages you choose, as a new PDF."
+    },
+    "jpgToPdf": {
+      "title": "JPG to PDF",
+      "description": "Turn JPG photos into a single PDF document."
+    },
+    "pngToPdf": {
+      "title": "PNG to PDF",
+      "description": "Turn PNG images into a single PDF document."
+    },
+    "imageToPdf": {
+      "title": "Image to PDF",
+      "description": "Combine JPG, PNG and WebP images into one PDF."
+    },
+    "pdfToJpg": {
+      "title": "PDF to JPG",
+      "description": "Save each page of a PDF as a JPG image."
+    },
+    "pdfToPng": {
+      "title": "PDF to PNG",
+      "description": "Save each page of a PDF as a lossless PNG image."
+    },
+    "jpgToPng": {
+      "title": "JPG to PNG",
+      "description": "Convert JPG photos to lossless PNG images."
+    },
+    "pngToJpg": {
+      "title": "PNG to JPG",
+      "description": "Convert PNG images to smaller JPG photos."
+    },
+    "webpToJpg": {
+      "title": "WebP to JPG",
+      "description": "Convert WebP images to widely supported JPG files."
+    },
+    "jpgToWebp": {
+      "title": "JPG to WebP",
+      "description": "Convert JPG photos to smaller WebP images."
+    },
+    "pngToWebp": {
+      "title": "PNG to WebP",
+      "description": "Convert PNG images to smaller WebP files."
+    },
+    "imageConvert": {
+      "title": "Image converter",
+      "description": "Convert between PNG, JPG and WebP at the original size."
+    },
+    "imageCompress": {
+      "title": "Image compressor",
+      "description": "Reduce image file size by lowering quality and capping width."
+    },
+    "imageResize": {
+      "title": "Image resizer",
+      "description": "Resize images to exact dimensions or fit them inside a box."
+    },
+    "excelToCsv": {
+      "title": "Excel to CSV",
+      "description": "Convert Excel worksheets into CSV files."
+    },
+    "excelToJson": {
+      "title": "Excel to JSON",
+      "description": "Convert Excel worksheets into JSON objects or rows."
+    },
+    "csvToExcel": {
+      "title": "CSV to Excel",
+      "description": "Turn a CSV file into an Excel workbook."
+    },
+    "jsonToExcel": {
+      "title": "JSON to Excel",
+      "description": "Turn JSON records into an Excel workbook."
+    },
+    "csvToJson": {
+      "title": "CSV to JSON",
+      "description": "Convert CSV rows into JSON objects or arrays."
+    },
+    "jsonToCsv": {
+      "title": "JSON to CSV",
+      "description": "Convert JSON records into a CSV file."
+    },
+    "jsonFormat": {
+      "title": "JSON formatter",
+      "description": "Format, validate and optionally sort the keys of a JSON file."
+    },
+    "base64Encode": {
+      "title": "Base64 encoder",
+      "description": "Encode any file as Base64 text, optionally URL-safe."
+    },
+    "base64Decode": {
+      "title": "Base64 decoder",
+      "description": "Decode Base64 text back into the original file."
+    },
+    "fillPdfForm": {
+      "title": "Fill PDF form",
+      "description": "Open a fillable PDF, complete its fields in your browser, and save the result."
+    },
+    "signPdf": {
+      "title": "Sign PDF",
+      "description": "Draw your signature, place it anywhere on the page, and add text or a date."
+    }
+  },
+  "categories": {
+    "pdf": {
+      "name": "PDF tools",
+      "title": "PDF tools",
+      "description": "Merge, split, rotate and convert PDF files in your browser. Nothing is uploaded."
+    },
+    "word": {
+      "name": "Word tools",
+      "title": "Word tools",
+      "description": "Convert and edit Word documents in your browser. Nothing is uploaded."
+    },
+    "excel": {
+      "name": "Excel tools",
+      "title": "Excel tools",
+      "description": "Convert Excel workbooks to CSV and JSON, and build workbooks from data. Nothing is uploaded."
+    },
+    "csv": {
+      "name": "CSV tools",
+      "title": "CSV tools",
+      "description": "Convert CSV files to and from JSON and Excel in your browser. Nothing is uploaded."
+    },
+    "image": {
+      "name": "Image tools",
+      "title": "Image tools",
+      "description": "Convert, compress and resize JPG, PNG and WebP images in your browser. Nothing is uploaded."
+    },
+    "text": {
+      "name": "Text & developer tools",
+      "title": "Text and developer tools",
+      "description": "Format JSON and encode or decode Base64 in your browser. Nothing is uploaded."
+    },
+    "other": {
+      "name": "Other tools",
+      "title": "Other tools",
+      "description": "More browser-based file utilities. Nothing is uploaded."
+    }
+  },
+  "faq": {
+    "shared": {
+      "q1": "Are my files uploaded to a server?",
+      "a1": "No. Every conversion runs inside your browser using JavaScript and Web Workers. Your files never leave your device, and nothing is stored or logged.",
+      "q2": "Is there a file size limit?",
+      "a2": "There is no server limit, because there is no server. The practical limit is your device's memory: files are held in RAM while they are processed, so very large documents may fail on phones and older laptops.",
+      "q3": "Do I need to install anything or create an account?",
+      "a3": "No. The tools work in any modern browser with no install, no sign-up and no watermark."
+    },
+    "mergeFiles": {
+      "q1": "In what order are my files combined?",
+      "a1": "In the order shown in the file list. Remove a file and add it again to move it to the end.",
+      "q2": "Are links and bookmarks preserved?",
+      "a2": "Page content, links and bookmarks are carried over. Interactive form fields and digital signatures are not guaranteed to survive a merge, so check the result if your documents contain them."
+    },
+    "pageSelection": {
+      "q1": "How do I enter page numbers?",
+      "a1": "Use single pages and ranges separated by commas, for example 1-3,5,8-. Leave the field empty or type “all” to use every page.",
+      "q2": "Does the first page count as page 1?",
+      "a2": "Yes. Numbering starts at 1 and matches what your PDF reader shows, so you can read the numbers straight off the page."
+    },
+    "imagesToPdf": {
+      "q1": "Can I combine several images into one PDF?",
+      "a1": "Yes. Select several images and they become a single PDF with one image per page, in the order shown.",
+      "q2": "What page size is used?",
+      "a2": "You can keep each image's own dimensions or fit every image to a standard page size such as A4 or Letter in the settings."
+    },
+    "pdfToImages": {
+      "q1": "What resolution are the exported images?",
+      "a1": "Pages are rendered at the scale you choose in the settings. A higher scale gives sharper images and larger files.",
+      "q2": "Does this extract the embedded images or render the page?",
+      "a2": "It renders each page as it appears, including text and vector graphics. It does not pull the original embedded photos out of the file."
+    },
+    "imageConvert": {
+      "q1": "Is transparency kept?",
+      "a1": "PNG and WebP keep transparency. JPG does not, so transparent areas are filled with a solid background when you convert to JPG.",
+      "q2": "Does converting reduce quality?",
+      "a2": "Converting to PNG is lossless. Converting to JPG or WebP re-encodes the image, so the result depends on the quality setting you choose."
+    },
+    "imageCompress": {
+      "q1": "How much smaller will my image get?",
+      "a1": "It depends on the picture and the quality setting. Photographs often shrink by half or more at quality 80 with little visible difference, while images that are already compressed gain much less.",
+      "q2": "Can compression be undone?",
+      "a2": "No. Lossy compression discards detail permanently, so keep your original if you may need it later."
+    },
+    "imageResize": {
+      "q1": "Will resizing distort my image?",
+      "a1": "Not in the default fit mode, which keeps the aspect ratio inside the dimensions you give. Choose stretch only when you deliberately want exact dimensions.",
+      "q2": "Can I enlarge a small image?",
+      "a2": "Fit mode never enlarges, because scaling up adds no detail and only softens the picture. Use the width or height mode if you really need a larger output."
+    },
+    "spreadsheetConvert": {
+      "q1": "Which sheet is converted?",
+      "a1": "The first sheet by default. Switch to all sheets in the settings to export every sheet in the workbook.",
+      "q2": "How are dates and formulas handled?",
+      "a2": "Formula results are exported rather than the formulas themselves, and dates are written in ISO format (YYYY-MM-DD) so they stay unambiguous between locales."
+    },
+    "textTransform": {
+      "q1": "Is my text sent anywhere to be processed?",
+      "a1": "No. Parsing, formatting and encoding all happen in your browser.",
+      "q2": "What happens if my file is not valid?",
+      "a2": "You get an error naming the problem, such as the position of the unexpected character in a JSON file, and nothing is downloaded."
+    },
+    "pdfEdit": {
+      "q1": "Can I change the text that is already in the PDF?",
+      "a1": "No. A PDF stores positioned glyphs rather than editable paragraphs, and the original font is usually embedded as a partial subset, so retyping a word is not possible in a browser. You can place new text on top of the page instead.",
+      "q2": "Is this a legally binding digital signature?",
+      "a2": "No. This draws a picture of your signature on the page, which is what most documents ask for. It does not apply a cryptographic certificate, which would need a private key and a certificate authority.",
+      "q3": "What does “flatten” do?",
+      "a3": "It merges your answers into the page so the fields are no longer editable. Use it when you are sending the finished form to someone else. Leave it off if you still want to change your answers later.",
+      "q4": "My PDF has no fields to fill in.",
+      "a4": "Then it is not a fillable form — it is a plain document that happens to have lines printed on it. Use Sign PDF instead and place text wherever you need it."
+    }
+  }
+}
