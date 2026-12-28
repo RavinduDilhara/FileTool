@@ -1,4 +1,5 @@
 import type { InkStroke, OverlayItem } from "@/types/pdf-edit";
+import type { RunColours, TextRun } from "@/lib/pdf/text-runs";
 
 /**
  * The editor's tool modes, and the factory for each kind of item.
@@ -10,6 +11,7 @@ import type { InkStroke, OverlayItem } from "@/types/pdf-edit";
 
 export type EditorMode =
   | "select"
+  | "editText"
   | "text"
   | "note"
   | "stamp"
@@ -27,6 +29,12 @@ export const DRAG_MODES = new Set<EditorMode>([
   "line",
   "draw",
 ]);
+
+/**
+ * Modes that act on what is ALREADY on the page rather than adding to it.
+ * They get their own pointer path: the click targets a text run, not a spot.
+ */
+export const PICK_MODES = new Set<EditorMode>(["editText"]);
 
 /** Modes that drop a default-sized item where you click. */
 export const CLICK_MODES = new Set<EditorMode>(["text", "note", "stamp"]);
@@ -63,14 +71,6 @@ export const HIGHLIGHT_SWATCHES = [
   "#7dd3fc",
   "#f9a8d4",
   "#fdba74",
-] as const;
-
-/** Rubber-stamp presets. The LABEL is a message key, the text is translated. */
-export const STAMP_PRESETS = [
-  { key: "approved", color: "#16a34a" },
-  { key: "draft", color: "#64748b" },
-  { key: "confidential", color: "#dc2626" },
-  { key: "reviewed", color: "#2563eb" },
 ] as const;
 
 export function newId(): string {
@@ -236,4 +236,48 @@ export function locksAspect(item: OverlayItem): boolean {
 
 export function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), Math.max(min, max));
+}
+
+/**
+ * Turn one of the document's own lines into an editable replacement.
+ *
+ * The box is padded very slightly outwards. A patch drawn to the run's exact
+ * reported bounds leaves a hairline of the original glyphs showing along the
+ * edges - anti-aliasing puts ink a fraction of a point outside the box
+ * pdf.js reports - and a visible ghost of the old word is the one failure
+ * mode that makes the whole feature look broken.
+ */
+export function itemFromRun(
+  run: TextRun,
+  colours: RunColours,
+  page: number,
+): OverlayItem {
+  const padX = run.height * 0.08;
+  const padY = run.height * 0.06;
+
+  const x = Math.max(0, run.x - padX);
+  const y = Math.max(0, run.y - padY);
+  const width = Math.min(1 - x, run.width + padX * 2);
+  const height = Math.min(1 - y, run.height + padY * 2);
+
+  return {
+    id: newId(),
+    page,
+    kind: "replace",
+    x,
+    y,
+    width,
+    height,
+    text: run.text,
+    original: run.text,
+    size: run.size,
+    font: run.font,
+    bold: run.bold,
+    italic: run.italic,
+    color: colours.text,
+    background: colours.background,
+    // The baseline was measured against the ORIGINAL box, so growing the box
+    // by the padding moves it proportionally.
+    baseline: height > 0 ? (run.y + run.height * run.baseline - y) / height : run.baseline,
+  };
 }

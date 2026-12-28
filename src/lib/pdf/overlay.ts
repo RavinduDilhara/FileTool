@@ -117,6 +117,9 @@ export async function applyOverlay(
         case "text":
           await drawTextItem(page, item, at, fontFor);
           break;
+        case "replace":
+          await drawReplacement(page, item, at, fontFor);
+          break;
         case "note":
           await drawNote(page, item, at, fontFor);
           break;
@@ -150,7 +153,7 @@ export async function applyOverlay(
 function warningFor(kind: OverlayItem["kind"]): string {
   return kind === "image"
     ? "warnings.overlayImageFailed"
-    : kind === "text" || kind === "note"
+    : kind === "text" || kind === "note" || kind === "replace"
       ? "warnings.overlayTextFailed"
       : "warnings.overlayShapeFailed";
 }
@@ -204,6 +207,55 @@ async function drawTextItem(
     x: at.x + offset.x,
     y: at.y + offset.y,
     size,
+    font,
+    color: colour(item.color),
+    rotate: degrees(at.rotate),
+  });
+}
+
+/**
+ * Replace a run of the document's own text.
+ *
+ * Two draws, in this order and never apart: an opaque patch in the colour
+ * sampled from behind the original, then the new wording on the ORIGINAL
+ * baseline. Putting the baseline back where the document had it is the whole
+ * trick - a replacement set a couple of points high or low reads as obviously
+ * pasted on, even when the font and colour match.
+ *
+ * The text is NOT shrunk to fit. Longer wording overflows to the right, where
+ * the user can see it and either widen the box - which covers more of the
+ * original line - or choose a smaller size. Silently shrinking would make a
+ * replaced word a different size from the rest of its sentence, which is
+ * worse and much harder to notice.
+ */
+async function drawReplacement(
+  page: PDFPage,
+  item: Extract<OverlayItem, { kind: "replace" }>,
+  at: Placement,
+  fontFor: (name: StandardFonts) => Promise<PDFFont>,
+) {
+  page.drawRectangle({
+    x: at.x,
+    y: at.y,
+    width: at.width,
+    height: at.height,
+    color: colour(item.background),
+    rotate: degrees(at.rotate),
+  });
+
+  const text = item.text;
+  if (text.trim().length === 0) return;
+
+  const font = await fontFor(standardFont(item.font, item.bold, item.italic));
+  // `baseline` runs DOWN from the top of the box; pdf-lib draws UP from the
+  // bottom, so the two are complements of each other.
+  const up = at.height * (1 - clamp01(item.baseline));
+  const offset = rotatedOffset(at.rotate, up, 0);
+
+  page.drawText(text, {
+    x: at.x + offset.x,
+    y: at.y + offset.y,
+    size: item.size,
     font,
     color: colour(item.color),
     rotate: degrees(at.rotate),

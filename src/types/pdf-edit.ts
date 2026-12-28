@@ -82,6 +82,31 @@ export type OverlayItem =
       align?: "left" | "center" | "right";
     })
   | (OverlayBox & {
+      /*
+       * A piece of the document's OWN text, covered over and retyped.
+       *
+       * The only honest way to "edit" a PDF's text in a browser. The box is
+       * painted with the colour sampled from behind the original run and the
+       * new wording is drawn on top at the original baseline, so the line
+       * sits where it did. It is a replacement, not a reflow: the text after
+       * it on the page does not move up or down to make room.
+       */
+      kind: "replace";
+      text: string;
+      /** Points, measured off the original run. */
+      size: number;
+      color: string;
+      /** Sampled from the page behind the run, so the patch is invisible. */
+      background: string;
+      font?: FontFamily;
+      bold?: boolean;
+      italic?: boolean;
+      /** Where the original baseline sat, as a fraction down from the top. */
+      baseline: number;
+      /** What the document said before, for the "revert" button. */
+      original: string;
+    })
+  | (OverlayBox & {
       kind: "note";
       /** Wrapped inside the box, over a filled panel. A sticky note, a stamp. */
       text: string;

@@ -261,7 +261,7 @@
     },
     "pdfEditor": {
       "title": "Cómo editar un PDF",
-      "body": "Elija su archivo y se abrirá en su navegador — no se sube nada. Tome una herramienta de la barra: escribir texto, dibujar con el lápiz, resaltar un párrafo, poner una nota o un sello, o dibujar su firma una vez y colocarla. El panel de páginas sirve para reordenar, girar, duplicar o eliminar páginas, y la pestaña «Campos del formulario» para rellenar lo que pida el documento. Deshacer retira cualquier paso. Pulse Convertir para descargar el PDF editado."
+      "body": "Elija su archivo y se abrirá en su navegador — no se sube nada. Tome una herramienta de la barra: con «Editar texto» haga clic en cualquier línea para reescribir lo que el documento ya dice; también puede escribir texto nuevo, dibujar con el lápiz, resaltar un párrafo, poner una nota o un sello, o dibujar su firma una vez y colocarla. El panel de páginas sirve para reordenar, girar, duplicar o eliminar páginas, y la pestaña «Campos del formulario» para rellenar lo que pida el documento. Deshacer retira cualquier paso. Pulse Convertir para descargar el PDF editado."
     }
   },
   "warnings": {
@@ -278,7 +278,8 @@
     "overlayImageFailed": "No se pudo añadir una imagen de firma.",
     "overlayTextFailed": "No se pudo añadir parte del texto: puede contener caracteres no admitidos.",
     "overlayShapeFailed": "No se pudo dibujar una forma y se omitió.",
-    "formLostOnReorder": "Se reordenaron las páginas, por lo que el formulario ya no es rellenable. Marque «Aplanar» para fijar sus respuestas en la página."
+    "formLostOnReorder": "Se reordenaron las páginas, por lo que el formulario ya no es rellenable. Marque «Aplanar» para fijar sus respuestas en la página.",
+    "replacedTextStillInFile": "El texto sustituido queda cubierto, no eliminado — el original sigue dentro del archivo y una búsqueda de texto lo encuentra. No use esto para ocultar información confidencial."
   },
   "errors": {
     "noFileSelected": "Selecciona un archivo para continuar.",
@@ -470,7 +471,7 @@
     },
     "pdfEditor": {
       "title": "Editor de PDF",
-      "description": "Rellene formularios, firme, resalte, dibuje, añada texto y reordene páginas — todo en un mismo editor."
+      "description": "Edite el texto existente, rellene formularios, firme, resalte, dibuje y reordene páginas — todo en un mismo editor."
     }
   },
   "faq": {
@@ -548,13 +549,15 @@
     },
     "pdfEditor": {
       "q1": "¿Puedo cambiar el texto que ya está en el PDF?",
-      "a1": "No. Un PDF guarda glifos colocados en vez de párrafos editables, y la fuente original suele estar incrustada solo en parte, así que reescribir una palabra no es posible en un navegador. Lo habitual es cubrir el texto antiguo con un rectángulo blanco y colocar texto nuevo encima.",
+      "a1": "Sí, con límites. Elija «Editar texto» y haga clic en una línea: se cubre con el color tomado de detrás y se vuelve a dibujar con su redacción, sobre la línea base original y en la fuente estándar más parecida. Así funciona la edición de PDF en un navegador: un PDF guarda glifos colocados, no párrafos, y sus fuentes suelen estar incrustadas solo en parte, de modo que nada puede recomponer la página de verdad. Los retoques breves son indistinguibles; sustituir una palabra por otra mucho más larga se desbordará hacia la derecha, y el texto siguiente no se apartará.",
       "q2": "¿La firma tiene validez legal?",
       "a2": "Es una firma visual: una imagen de su firma dibujada en la página, que es lo que piden la mayoría de los documentos. No es una firma digital criptográfica — eso exige una clave privada y un certificado, y este sitio no tiene ningún servidor donde guardarlos.",
       "q3": "¿Reordenar las páginas borra mis respuestas del formulario?",
       "a3": "Reconstruir el documento para reordenar sus páginas elimina el formulario interactivo, así que marque antes «Aplanar» en la pestaña de campos. Al aplanar, sus respuestas se dibujan de forma permanente en la página y sobreviven a cualquier cambio de páginas.",
       "q4": "¿Sale mi archivo de mi ordenador?",
-      "a4": "No. El documento se abre, se edita y se guarda por completo en su navegador. No hay subida, ni servidor, ni copia guardada en ningún sitio."
+      "a4": "No. El documento se abre, se edita y se guarda por completo en su navegador. No hay subida, ni servidor, ni copia guardada en ningún sitio.",
+      "q5": "¿Sustituir el texto elimina el original?",
+      "a5": "No. El texto antiguo queda cubierto, pero los glifos siguen en el archivo y una búsqueda de texto los encuentra. Para una errata no importa. Para eliminar algo de verdad hay que borrar la página entera o exportar el documento como imágenes — un rectángulo blanco no es un tachado, ni aquí ni en ningún otro editor de PDF."
     }
   },
   "editor": {
@@ -596,6 +599,13 @@
     "movePageUp": "Subir la página",
     "movePageDown": "Bajar la página",
     "stampApproved": "APROBADO",
-    "cannotEditExistingText": "El texto que ya está en el PDF no se puede reescribir. Cúbralo con un rectángulo blanco y añada texto nuevo encima."
+    "cannotEditExistingText": "Use «Editar texto» para reescribir una línea que ya existe, o «Añadir texto» para colocar algo nuevo encima.",
+    "editText": "Editar texto",
+    "editThisLine": "Editar esta línea",
+    "editTextHint": "Haga clic en cualquier línea del texto del documento para reescribirla. La línea se cubre con su propio color de fondo y se vuelve a dibujar — el resto de la página no se mueve.",
+    "noTextLayer": "Esta página no tiene capa de texto — es un escaneo o una imagen. Cúbrala con un rectángulo blanco y añada su propio texto.",
+    "background": "Color del parche",
+    "revert": "Revertir",
+    "replacesOriginal": "Sustituye a"
   }
 }

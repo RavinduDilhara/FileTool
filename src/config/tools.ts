@@ -219,6 +219,8 @@ export const tools: ToolConfig[] = [
       "highlight",
       "redact",
       "draw",
+      "retype",
+      "replace",
       "stamp",
       "acroform",
     ],

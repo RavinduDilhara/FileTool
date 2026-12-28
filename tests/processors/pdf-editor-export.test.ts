@@ -438,3 +438,197 @@ describe("fill, stamp, then rebuild", () => {
     expect(rebuilt.getForm().getFields()).toEqual([]);
   });
 });
+
+/* ------------------------------------------------------------------ */
+/* Replacing the document's own text                                   */
+/* ------------------------------------------------------------------ */
+
+describe("applyOverlay: replacements", () => {
+  /** The y of every text item on page 1, as pdf.js reports it. */
+  async function baselines(bytes: Uint8Array): Promise<{ str: string; y: number }[]> {
+    const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+    const task = pdfjs.getDocument({ data: new Uint8Array(bytes) });
+    const parsed = await task.promise;
+    const content = await (await parsed.getPage(1)).getTextContent();
+    const found = content.items
+      .filter((item) => "str" in item && item.str.trim().length > 0)
+      .map((item) => ({
+        str: "str" in item ? item.str : "",
+        y: "transform" in item ? (item.transform[5] as number) : 0,
+      }));
+    await task.destroy();
+    return found;
+  }
+
+  async function withLine() {
+    const doc = await PDFDocument.create();
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    const page = doc.addPage([400, 600]);
+    page.drawText("Payable within 30 days", { x: 50, y: 400, size: 12, font });
+    return doc;
+  }
+
+  /*
+   * The point of the whole feature. A replacement set even a couple of points
+   * off its original baseline reads as obviously pasted on, and nothing in a
+   * typecheck or a byte-length assertion would catch it.
+   */
+  it("puts the new wording on the original baseline", async () => {
+    /*
+     * Saved, then re-loaded, exactly as the processor does it. Measuring the
+     * "before" by saving the SAME live document and then drawing into it
+     * again does not survive the second save - pdf-lib has already flushed
+     * its page content stream - and the replacement silently vanishes.
+     */
+    const bytes = await (await withLine()).save();
+    const original = (await baselines(bytes)).find((item) =>
+      item.str.includes("Payable"),
+    )?.y;
+    expect(original).toBeCloseTo(400, 0);
+
+    const doc = await loadForEditing(bytes);
+
+    /*
+     * The box `runGeometry` would have produced for this run: 12pt text with
+     * the standard 0.75 ascent / -0.25 descent, so the box is 12pt tall and
+     * its top sits three quarters of that above the baseline.
+     */
+    const SIZE = 12;
+    const height = SIZE / 600;
+    const top = (600 - 400 - 0.75 * SIZE) / 600;
+    const { warnings } = await applyOverlay(doc, [
+      {
+        id: "r",
+        page: 0,
+        kind: "replace",
+        x: 50 / 400,
+        y: top,
+        width: 0.5,
+        height,
+        text: "Payable within 14 days",
+        original: "Payable within 30 days",
+        size: 12,
+        color: "#000000",
+        background: "#ffffff",
+        baseline: 0.75,
+      },
+    ]);
+
+    expect(warnings).toEqual([]);
+    const after = await baselines(await doc.save());
+    // pdf.js splits a drawn string into items at kerning pairs, so match on
+    // the one token that tells the replacement apart from the original.
+    const replaced = after.find((item) => item.str.includes("14"))?.y;
+    expect(replaced).toBeDefined();
+    expect(replaced).toBeCloseTo(400, 0);
+  });
+
+  it("draws the patch and the text at every page rotation", async () => {
+    for (const rotation of [0, 90, 180, 270]) {
+      const doc = await PDFDocument.create();
+      const page = doc.addPage([400, 600]);
+      page.setRotation({ type: "degrees", angle: rotation } as never);
+
+      const { warnings } = await applyOverlay(doc, [
+        {
+          id: "r",
+          page: 0,
+          kind: "replace",
+          x: 0.1,
+          y: 0.3,
+          width: 0.6,
+          height: 0.04,
+          text: "REPLACED WORDING",
+          original: "old",
+          size: 12,
+          color: "#000000",
+          background: "#ffffff",
+          baseline: 0.78,
+        },
+      ]);
+
+      expect(warnings, `rotation ${rotation}`).toEqual([]);
+      const [text] = await textPerPage(await doc.save());
+      expect(text, `rotation ${rotation}`).toContain("REPLACED WORDING");
+    }
+  });
+
+  it("honours the detected family and weight", async () => {
+    const doc = await withLine();
+    const { warnings } = await applyOverlay(doc, [
+      {
+        id: "r",
+        page: 0,
+        kind: "replace",
+        x: 0.1,
+        y: 0.3,
+        width: 0.6,
+        height: 0.04,
+        text: "BOLD TIMES REPLACEMENT",
+        original: "old",
+        size: 12,
+        color: "#111827",
+        background: "#fefefe",
+        font: "times",
+        bold: true,
+        baseline: 0.75,
+      },
+    ]);
+    expect(warnings).toEqual([]);
+    expect((await textPerPage(await doc.save()))[0]).toContain("BOLD TIMES");
+  });
+
+  it("draws the patch but no text when the replacement is emptied out", async () => {
+    const doc = await withLine();
+    const { warnings } = await applyOverlay(doc, [
+      {
+        id: "r",
+        page: 0,
+        kind: "replace",
+        x: 0.1,
+        y: 0.3,
+        width: 0.6,
+        height: 0.04,
+        text: "   ",
+        original: "Payable within 30 days",
+        size: 12,
+        color: "#000000",
+        background: "#ffffff",
+        baseline: 0.75,
+      },
+    ]);
+    // Deleting a line is a legitimate edit, and must not be an error.
+    expect(warnings).toEqual([]);
+  });
+
+  /*
+   * Documented, not lamented. The glyphs underneath a patch stay in the
+   * content stream, which is why the processor warns about it every time.
+   * If that ever stopped being true this test would fail and the warning
+   * could be dropped.
+   */
+  it("leaves the covered text in the file, which is why we warn", async () => {
+    const doc = await withLine();
+    await applyOverlay(doc, [
+      {
+        id: "r",
+        page: 0,
+        kind: "replace",
+        x: 0.1,
+        y: 0.3,
+        width: 0.6,
+        height: 0.04,
+        text: "Payable within 14 days",
+        original: "Payable within 30 days",
+        size: 12,
+        color: "#000000",
+        background: "#ffffff",
+        baseline: 0.75,
+      },
+    ]);
+
+    const text = (await textPerPage(await doc.save()))[0];
+    expect(text).toContain("14 days");
+    expect(text).toContain("30 days");
+  });
+});

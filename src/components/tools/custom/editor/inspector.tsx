@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpToLine, Trash2 } from "lucide-react";
+import { ArrowUpToLine, RotateCcw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { FontFamily, OverlayItem } from "@/types/pdf-edit";
 
@@ -26,6 +26,9 @@ export type InspectorLabels = {
   bringToFront: string;
   remove: string;
   nothingSelected: string;
+  background: string;
+  revert: string;
+  replacesOriginal: string;
 };
 
 export function Inspector({
@@ -53,7 +56,16 @@ export function Inspector({
 
   return (
     <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3">
-      {(item.kind === "text" || item.kind === "note") && (
+      {item.kind === "replace" && (
+        <p className="rounded-xl bg-slate-50 px-2.5 py-1.5 text-xs text-slate-600">
+          {labels.replacesOriginal}
+          <span className="mt-0.5 block truncate font-semibold text-slate-800">
+            {item.original}
+          </span>
+        </p>
+      )}
+
+      {(item.kind === "text" || item.kind === "note" || item.kind === "replace") && (
         <>
           <Field label={labels.text}>
             <textarea
@@ -103,7 +115,7 @@ export function Inspector({
         </>
       )}
 
-      {item.kind === "text" && (
+      {(item.kind === "text" || item.kind === "replace") && (
         <div className="flex flex-wrap items-center gap-2">
           <Toggle
             label={labels.bold}
@@ -117,6 +129,7 @@ export function Inspector({
             disabled={disabled}
             onClick={() => onChange({ italic: !item.italic })}
           />
+          {item.kind === "text" ? (
           <Field label={labels.align}>
             <select
               disabled={disabled}
@@ -133,7 +146,20 @@ export function Inspector({
               <option value="right">▶</option>
             </select>
           </Field>
+          ) : null}
         </div>
+      )}
+
+      {item.kind === "replace" && (
+        <Field label={labels.background}>
+          <input
+            type="color"
+            disabled={disabled}
+            value={item.background}
+            onChange={(event) => onChange({ background: event.target.value })}
+            className="h-8 w-full cursor-pointer rounded-lg border border-slate-200 bg-white"
+          />
+        </Field>
       )}
 
       {item.kind !== "image" && item.kind !== "ink" && (
@@ -216,7 +242,19 @@ export function Inspector({
         />
       )}
 
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        {item.kind === "replace" && item.text !== item.original ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            disabled={disabled}
+            onClick={() => onChange({ text: item.original })}
+          >
+            <RotateCcw className="size-3.5" aria-hidden />
+            {labels.revert}
+          </Button>
+        ) : null}
         <Button
           type="button"
           size="sm"

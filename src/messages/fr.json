@@ -261,7 +261,7 @@
     },
     "pdfEditor": {
       "title": "Comment modifier un PDF",
-      "body": "Choisissez votre fichier : il s’ouvre dans votre navigateur — rien n’est envoyé. Prenez un outil dans la barre : saisir du texte, dessiner au stylo, surligner un passage, poser une note ou un tampon, ou dessiner votre signature une fois puis la placer. Le volet des pages sert à réorganiser, pivoter, dupliquer ou supprimer des pages, et l’onglet « Champs du formulaire » à remplir ce que le document demande. Annuler revient sur n’importe quelle étape. Appuyez sur Convertir pour télécharger le PDF modifié."
+      "body": "Choisissez votre fichier : il s’ouvre dans votre navigateur — rien n’est envoyé. Prenez un outil dans la barre : avec « Modifier le texte », cliquez sur une ligne pour retaper ce que le document dit déjà ; vous pouvez aussi saisir du texte, dessiner au stylo, surligner un passage, poser une note ou un tampon, ou dessiner votre signature une fois puis la placer. Le volet des pages sert à réorganiser, pivoter, dupliquer ou supprimer des pages, et l’onglet « Champs du formulaire » à remplir ce que le document demande. Annuler revient sur n’importe quelle étape. Appuyez sur Convertir pour télécharger le PDF modifié."
     }
   },
   "warnings": {
@@ -278,7 +278,8 @@
     "overlayImageFailed": "Une image de signature n’a pas pu être ajoutée.",
     "overlayTextFailed": "Une partie du texte n’a pas pu être ajoutée : elle contient peut-être des caractères non pris en charge.",
     "overlayShapeFailed": "Une forme n’a pas pu être dessinée et a été ignorée.",
-    "formLostOnReorder": "Les pages ont été réorganisées, le formulaire n’est donc plus interactif. Cochez « Aplatir » pour fixer vos réponses dans la page."
+    "formLostOnReorder": "Les pages ont été réorganisées, le formulaire n’est donc plus interactif. Cochez « Aplatir » pour fixer vos réponses dans la page.",
+    "replacedTextStillInFile": "Le texte remplacé est recouvert, pas supprimé — l’original reste dans le fichier et une recherche de texte le retrouve. N’utilisez pas ceci pour masquer des informations confidentielles."
   },
   "errors": {
     "noFileSelected": "Sélectionnez un fichier pour continuer.",
@@ -470,7 +471,7 @@
     },
     "pdfEditor": {
       "title": "Éditeur PDF",
-      "description": "Remplir des formulaires, signer, surligner, dessiner, ajouter du texte et réorganiser les pages — dans un seul éditeur."
+      "description": "Modifier le texte existant, remplir des formulaires, signer, surligner, dessiner et réorganiser les pages — dans un seul éditeur."
     }
   },
   "faq": {
@@ -548,13 +549,15 @@
     },
     "pdfEditor": {
       "q1": "Puis-je modifier le texte déjà présent dans le PDF ?",
-      "a1": "Non. Un PDF stocke des glyphes positionnés plutôt que des paragraphes modifiables, et la police d’origine n’est généralement incorporée que partiellement ; retaper un mot est donc impossible dans un navigateur. L’usage est de couvrir l’ancien texte d’un rectangle blanc et de placer un nouveau texte dessus.",
+      "a1": "Oui, dans certaines limites. Choisissez « Modifier le texte » et cliquez sur une ligne : elle est recouverte de la couleur relevée derrière elle puis redessinée avec votre texte, sur la ligne de base d’origine, dans la police standard la plus proche. C’est ainsi que fonctionne l’édition de PDF dans un navigateur : un PDF stocke des glyphes positionnés, pas des paragraphes, et ses polices ne sont généralement incorporées que partiellement, donc rien ne peut vraiment recomposer la page. Les retouches courtes sont indiscernables ; remplacer un mot par un bien plus long débordera à droite, et le texte suivant ne se décalera pas.",
       "q2": "La signature a-t-elle une valeur juridique ?",
       "a2": "C’est une signature visuelle : une image de votre signature dessinée sur la page, ce que demandent la plupart des documents. Ce n’est pas une signature numérique cryptographique — celle-ci exige une clé privée et un certificat, et ce site n’a aucun serveur pour les conserver.",
       "q3": "Réorganiser les pages efface-t-il mes réponses ?",
       "a3": "Reconstruire un document pour réorganiser ses pages supprime le formulaire interactif : cochez donc d’abord « Aplatir » dans l’onglet des champs. L’aplatissement dessine vos réponses définitivement sur la page, et elles survivent ensuite à toute modification de pages.",
       "q4": "Mon fichier quitte-t-il mon ordinateur ?",
-      "a4": "Non. Le document est ouvert, modifié et enregistré entièrement dans votre navigateur. Aucun envoi, aucun serveur, aucune copie conservée où que ce soit."
+      "a4": "Non. Le document est ouvert, modifié et enregistré entièrement dans votre navigateur. Aucun envoi, aucun serveur, aucune copie conservée où que ce soit.",
+      "q5": "Le remplacement supprime-t-il le texte d’origine ?",
+      "a5": "Non. L’ancien texte est recouvert, mais les glyphes restent dans le fichier et une recherche de texte les retrouve. Pour une coquille, c’est sans importance. Pour supprimer réellement quelque chose, il faut effacer la page entière ou exporter le document en images — un rectangle blanc n’est pas un caviardage, ici comme dans tout autre éditeur PDF."
     }
   },
   "editor": {
@@ -596,6 +599,13 @@
     "movePageUp": "Déplacer la page vers le haut",
     "movePageDown": "Déplacer la page vers le bas",
     "stampApproved": "APPROUVÉ",
-    "cannotEditExistingText": "Le texte déjà présent dans le PDF ne peut pas être retapé. Couvrez-le d’un rectangle blanc et ajoutez du texte par-dessus."
+    "cannotEditExistingText": "Utilisez « Modifier le texte » pour retaper une ligne déjà présente, ou « Ajouter du texte » pour en placer une nouvelle par-dessus.",
+    "editText": "Modifier le texte",
+    "editThisLine": "Modifier cette ligne",
+    "editTextHint": "Cliquez sur une ligne du texte du document pour la retaper. La ligne est recouverte de sa propre couleur de fond puis redessinée — le reste de la page ne bouge pas.",
+    "noTextLayer": "Cette page n’a pas de couche de texte — c’est un scan ou une image. Couvrez-la d’un rectangle blanc et ajoutez votre propre texte.",
+    "background": "Couleur du cache",
+    "revert": "Rétablir",
+    "replacesOriginal": "Remplace"
   }
 }

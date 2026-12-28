@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { unrotatePoint, type PageRotation } from "@/lib/pdf/geometry";
+import { sampleColours, type RunColours, type TextRun } from "@/lib/pdf/text-runs";
 import type { InkStroke, OverlayItem } from "@/types/pdf-edit";
 import { PlacedItem, type ItemGesture } from "./placed-item";
 import {
@@ -11,6 +12,7 @@ import {
   DRAG_MODES,
   itemFromClick,
   itemFromDrag,
+  itemFromRun,
   itemFromStrokes,
   type EditorMode,
   type Palette,
@@ -47,6 +49,8 @@ export function PageStage({
   newTextLabel,
   stampText,
   removeLabel,
+  editTextLabel,
+  noTextLayerLabel,
   onSelect,
   onCreate,
   gestureFor,
@@ -66,6 +70,10 @@ export function PageStage({
   /** Translated wording for a rubber stamp, e.g. "APPROVED". */
   stampText: string;
   removeLabel: string;
+  /** Prompt shown over a pickable line of the document's own text. */
+  editTextLabel: string;
+  /** Shown when the page carries no text layer at all - a scan. */
+  noTextLayerLabel: string;
   onSelect: (id: string | null) => void;
   onCreate: (item: OverlayItem) => void;
   gestureFor: (id: string) => ItemGesture;
@@ -80,6 +88,16 @@ export function PageStage({
   const [band, setBand] = useState<{ from: Point; to: Point } | null>(null);
   const [stroke, setStroke] = useState<InkStroke | null>(null);
   const [painted, setPainted] = useState<string | null>(null);
+  /*
+   * The document's own text, tagged with the page it was read from and
+   * DERIVED by comparing that tag - never reset at the top of an effect,
+   * which would cost a cascading render and show page 3's lines over page 4
+   * for a frame.
+   */
+  const [scanned, setScanned] = useState<{ page: number; runs: TextRun[] } | null>(
+    null,
+  );
+  const runs = scanned?.page === sourcePage ? scanned.runs : null;
 
   const size = pdf.sizes[sourcePage];
 
@@ -124,6 +142,53 @@ export function PageStage({
     };
   }, [pdf, sourcePage, naturalWidth]);
 
+  /*
+   * Read the text layer lazily: only once the user asks to edit text, and
+   * only for the page they are looking at. A 300-page report would otherwise
+   * parse every page's text on open, for a feature most visitors never touch.
+   */
+  useEffect(() => {
+    if (mode !== "editText" || pdf.status !== "ready") return;
+    if (scanned?.page === sourcePage) return;
+
+    let cancelled = false;
+    void pdf.textRuns(sourcePage).then((found) => {
+      if (!cancelled) setScanned({ page: sourcePage, runs: found });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [mode, pdf, sourcePage, scanned]);
+
+  /**
+   * The ink and paper colours behind one run, read off the rendered canvas.
+   *
+   * `getTextContent` reports no colour - it is an extraction API - so the
+   * only place the information exists is the pixels pdf.js just painted.
+   */
+  function coloursFor(run: TextRun): RunColours {
+    const canvas = canvasRef.current;
+    const context = canvas?.getContext("2d", { willReadFrequently: true });
+    if (!canvas || !context) return { text: "#000000", background: "#ffffff" };
+
+    const left = Math.max(0, Math.floor(run.x * canvas.width));
+    const top = Math.max(0, Math.floor(run.y * canvas.height));
+    const width = Math.min(canvas.width - left, Math.ceil(run.width * canvas.width));
+    const height = Math.min(canvas.height - top, Math.ceil(run.height * canvas.height));
+    if (width < 1 || height < 1) return { text: "#000000", background: "#ffffff" };
+
+    try {
+      return sampleColours(context.getImageData(left, top, width, height).data);
+    } catch {
+      // A tainted canvas should cost the colours, not the feature.
+      return { text: "#000000", background: "#ffffff" };
+    }
+  }
+
+  function pickRun(run: TextRun) {
+    onCreate(itemFromRun(run, coloursFor(run), sourcePage));
+  }
+
   /** Pointer position as a fraction of the page, in its OWN orientation. */
   function pageAt(event: React.PointerEvent): Point | null {
     const rect = outerRef.current?.getBoundingClientRect();
@@ -138,9 +203,9 @@ export function PageStage({
     const at = pageAt(event);
     if (!at) return;
 
-    if (mode === "select") {
-      // A click on blank page deselects; a click on an item never reaches
-      // here, because the item stops the event.
+    if (mode === "select" || mode === "editText") {
+      // A click on blank page deselects; a click on an item, or on one of the
+      // text-layer targets, never reaches here because those stop the event.
       onSelect(null);
       return;
     }
@@ -266,6 +331,27 @@ export function PageStage({
               />
             ))}
 
+            {mode === "editText" && runs
+              ? runs.map((run) => (
+                  <button
+                    key={run.id}
+                    type="button"
+                    title={editTextLabel}
+                    onPointerDown={(event) => event.stopPropagation()}
+                    onClick={() => pickRun(run)}
+                    style={{
+                      left: `${run.x * 100}%`,
+                      top: `${run.y * 100}%`,
+                      width: `${run.width * 100}%`,
+                      height: `${run.height * 100}%`,
+                    }}
+                    className="absolute cursor-text rounded-sm bg-brand-500/10 outline outline-1 outline-brand-400/50 transition-colors hover:bg-brand-500/25 hover:outline-brand-500"
+                  >
+                    <span className="sr-only">{`${editTextLabel}: ${run.text}`}</span>
+                  </button>
+                ))
+              : null}
+
             {band && mode !== "line" ? (
               <div
                 style={{
@@ -303,6 +389,12 @@ export function PageStage({
               </svg>
             ) : null}
           </div>
+
+          {mode === "editText" && runs?.length === 0 ? (
+            <p className="pointer-events-none absolute inset-x-4 top-4 rounded-xl bg-slate-900/80 px-3 py-2 text-center text-xs font-semibold text-white">
+              {noTextLayerLabel}
+            </p>
+          ) : null}
 
           {rendering ? (
             <div className="absolute inset-0 flex items-center justify-center rounded-lg bg-white/70">

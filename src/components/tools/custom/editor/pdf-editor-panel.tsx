@@ -39,7 +39,13 @@ import { FormTab } from "./form-tab";
 import { Inspector, type InspectorLabels } from "./inspector";
 import { PageRail } from "./page-rail";
 import { PageStage } from "./page-stage";
-import { DEFAULT_PALETTE, itemFromImage, type EditorMode, type Palette } from "./model";
+import {
+  DEFAULT_PALETTE,
+  HIGHLIGHT_SWATCHES,
+  itemFromImage,
+  type EditorMode,
+  type Palette,
+} from "./model";
 import { usePdfDoc } from "./use-pdf-doc";
 import type { ItemGesture } from "./placed-item";
 
@@ -156,6 +162,22 @@ export function PdfEditorPanel({
 
   /* ---- actions ---------------------------------------------------- */
 
+  /*
+   * Switching to the highlighter swaps the ink colour for a pale one, and
+   * switching away swaps it back. A highlighter loaded with the pen's red is
+   * useless - it blots out the text it is meant to emphasise - and expecting
+   * the user to notice the swatch row changed underneath them is worse.
+   */
+  function chooseMode(next: EditorMode) {
+    setMode(next);
+    setPalette((current) => {
+      const pale = (HIGHLIGHT_SWATCHES as readonly string[]).includes(current.color);
+      if (next === "highlight" && !pale) return { ...current, color: "#fde047" };
+      if (next !== "highlight" && pale) return { ...current, color: DEFAULT_PALETTE.color };
+      return current;
+    });
+  }
+
   const create = (item: OverlayItem) => {
     apply((current) => addItem(current, item));
     setSelectedId(item.id);
@@ -201,6 +223,7 @@ export function PdfEditorPanel({
 
   const toolbarLabels: ToolbarLabels = {
     select: t("editor.select"),
+    editText: t("editor.editText"),
     text: t("editor.addText"),
     note: t("editor.note"),
     stamp: t("editor.stamp"),
@@ -237,6 +260,9 @@ export function PdfEditorPanel({
     bringToFront: t("editor.bringToFront"),
     remove: t("common.remove"),
     nothingSelected: t("editor.nothingSelected"),
+    background: t("editor.background"),
+    revert: t("editor.revert"),
+    replacesOriginal: t("editor.replacesOriginal"),
   };
 
   /* ---- render ----------------------------------------------------- */
@@ -290,7 +316,7 @@ export function PdfEditorPanel({
             canRedo={canRedo(history)}
             disabled={disabled}
             labels={toolbarLabels}
-            onMode={setMode}
+            onMode={chooseMode}
             onPalette={(patch) => setPalette((current) => ({ ...current, ...patch }))}
             onZoom={setZoom}
             onUndo={() => setHistory(undo)}
@@ -398,6 +424,8 @@ export function PdfEditorPanel({
                 newTextLabel={t("common.textPlaceholder")}
                 stampText={t("editor.stampApproved")}
                 removeLabel={t("common.remove")}
+                editTextLabel={t("editor.editThisLine")}
+                noTextLayerLabel={t("editor.noTextLayer")}
                 onSelect={setSelectedId}
                 onCreate={create}
                 gestureFor={gestureFor}
@@ -457,7 +485,11 @@ export function PdfEditorPanel({
                   setSelectedId(null);
                 }}
               />
-              <Alert tone="info">{t("editor.cannotEditExistingText")}</Alert>
+              <Alert tone="info">
+                {mode === "editText"
+                  ? t("editor.editTextHint")
+                  : t("editor.cannotEditExistingText")}
+              </Alert>
             </div>
           </div>
         </>

@@ -2,6 +2,13 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from "pdfjs-dist";
+import {
+  classifyFont,
+  combineTransforms,
+  groupIntoLines,
+  runGeometry,
+  type TextRun,
+} from "@/lib/pdf/text-runs";
 
 /**
  * One pdf.js document, loaded once and shared by the stage and every
@@ -24,6 +31,8 @@ export type PdfDoc = {
   sizes: PageSize[];
   /** Paint a page into a canvas at a given CSS width. Safe to call often. */
   render: (page: number, canvas: HTMLCanvasElement, cssWidth: number) => Promise<void>;
+  /** The page's own text, as editable lines. Empty for a scanned page. */
+  textRuns: (page: number) => Promise<TextRun[]>;
 };
 
 const MAX_DEVICE_SCALE = 2;
@@ -119,12 +128,66 @@ export function usePdfDoc(file: File): PdfDoc {
       }
     };
 
+    /**
+     * The page's text layer, as lines a person could edit.
+     *
+     * Measured at scale 1, so a run's geometry is in points and does not
+     * depend on how wide the editor happens to be rendering the page. The
+     * font name is resolved through `commonObjs` when pdf.js has already
+     * loaded it - which it has, because the page was rendered before this is
+     * ever called - and quietly skipped when it has not.
+     */
+    const textRuns = async (page: number): Promise<TextRun[]> => {
+      if (!doc) return [];
+
+      const proxy = await doc.getPage(Math.min(page + 1, doc.numPages));
+      const viewport = proxy.getViewport({ scale: 1 });
+      const content = await proxy.getTextContent();
+
+      const runs: TextRun[] = [];
+      for (const [index, item] of content.items.entries()) {
+        if (!("str" in item) || item.str.length === 0) continue;
+
+        const style = content.styles[item.fontName];
+        const geometry = runGeometry(
+          combineTransforms(viewport.transform, item.transform),
+          item.width,
+          style,
+          { width: viewport.width, height: viewport.height, scale: 1 },
+        );
+        if (!geometry) continue;
+
+        let embeddedName: string | undefined;
+        try {
+          const font: unknown = proxy.commonObjs.has(item.fontName)
+            ? proxy.commonObjs.get(item.fontName)
+            : null;
+          if (font && typeof font === "object" && "name" in font) {
+            embeddedName = String((font as { name: unknown }).name);
+          }
+        } catch {
+          // The font object is not resolved yet. The CSS family alone is a
+          // worse guess, not no guess.
+        }
+
+        runs.push({
+          id: `run-${page}-${index}`,
+          text: item.str,
+          ...geometry,
+          ...classifyFont(style?.fontFamily, embeddedName),
+        });
+      }
+
+      return groupIntoLines(runs);
+    };
+
     return {
       status: error ? "error" : doc ? "ready" : "loading",
       error,
       pageCount: doc?.numPages ?? 0,
       sizes,
       render,
+      textRuns,
     };
   }, [doc, sizes, error]);
 }

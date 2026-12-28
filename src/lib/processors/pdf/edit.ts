@@ -63,6 +63,18 @@ const editPdf: Processor<EditPdfOptions> = defineProcessor<EditPdfOptions>({
       });
       warnings.push(...overlay.warnings);
       throwIfAborted(signal);
+
+      /*
+       * Say it plainly, every time. Replacing text paints over the original
+       * run - the glyphs underneath are still in the content stream, still
+       * selectable, still found by a text search. That is fine for fixing a
+       * typo and completely wrong for hiding a salary or an address, and a
+       * user who assumes otherwise has no way to discover the difference
+       * from looking at the result.
+       */
+      if (items.some((item) => item.kind === "replace")) {
+        warnings.push("warnings.replacedTextStillInFile");
+      }
     }
 
     if (plan && plan.length > 0 && !isIdentityPlan(plan, pageCount)) {

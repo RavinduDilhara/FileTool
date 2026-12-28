@@ -261,7 +261,7 @@
     },
     "pdfEditor": {
       "title": "So bearbeiten Sie ein PDF",
-      "body": "Wählen Sie Ihre Datei; sie wird in Ihrem Browser geöffnet — nichts wird hochgeladen. Wählen Sie ein Werkzeug aus der Leiste: Text tippen, mit dem Stift zeichnen, eine Passage markieren, eine Notiz oder einen Stempel setzen oder Ihre Unterschrift einmal zeichnen und platzieren. Über die Seitenleiste ordnen, drehen, duplizieren oder löschen Sie Seiten, und im Reiter „Formularfelder“ füllen Sie aus, was das Dokument verlangt. Rückgängig nimmt jeden Schritt zurück. Mit Konvertieren laden Sie das bearbeitete PDF herunter."
+      "body": "Wählen Sie Ihre Datei; sie wird in Ihrem Browser geöffnet — nichts wird hochgeladen. Wählen Sie ein Werkzeug aus der Leiste: Mit „Text bearbeiten“ klicken Sie eine Zeile an und tippen neu, was dort steht; außerdem können Sie neuen Text setzen, mit dem Stift zeichnen, eine Passage markieren, eine Notiz oder einen Stempel setzen oder Ihre Unterschrift einmal zeichnen und platzieren. Über die Seitenleiste ordnen, drehen, duplizieren oder löschen Sie Seiten, und im Reiter „Formularfelder“ füllen Sie aus, was das Dokument verlangt. Rückgängig nimmt jeden Schritt zurück. Mit Konvertieren laden Sie das bearbeitete PDF herunter."
     }
   },
   "warnings": {
@@ -278,7 +278,8 @@
     "overlayImageFailed": "Ein Unterschriftsbild konnte nicht hinzugefügt werden.",
     "overlayTextFailed": "Etwas Text konnte nicht hinzugefügt werden – er enthält möglicherweise nicht unterstützte Zeichen.",
     "overlayShapeFailed": "Eine Form konnte nicht gezeichnet werden und wurde übersprungen.",
-    "formLostOnReorder": "Die Seiten wurden neu angeordnet, daher ist das Formular nicht mehr ausfüllbar. Aktivieren Sie „Fixieren“, um Ihre Einträge fest in die Seite zu übernehmen."
+    "formLostOnReorder": "Die Seiten wurden neu angeordnet, daher ist das Formular nicht mehr ausfüllbar. Aktivieren Sie „Fixieren“, um Ihre Einträge fest in die Seite zu übernehmen.",
+    "replacedTextStillInFile": "Der ersetzte Text wird überdeckt, nicht entfernt — das Original steckt weiterhin in der Datei und ist per Textsuche auffindbar. Verbergen Sie damit keine vertraulichen Angaben."
   },
   "errors": {
     "noFileSelected": "Wählen Sie eine Datei aus, um fortzufahren.",
@@ -470,7 +471,7 @@
     },
     "pdfEditor": {
       "title": "PDF-Editor",
-      "description": "Formulare ausfüllen, signieren, markieren, zeichnen, Text hinzufügen und Seiten neu anordnen — alles in einem Editor."
+      "description": "Vorhandenen Text bearbeiten, Formulare ausfüllen, signieren, markieren, zeichnen und Seiten neu anordnen — alles in einem Editor."
     }
   },
   "faq": {
@@ -548,13 +549,15 @@
     },
     "pdfEditor": {
       "q1": "Kann ich den bereits vorhandenen Text im PDF ändern?",
-      "a1": "Nein. Ein PDF speichert platzierte Glyphen statt bearbeitbarer Absätze, und die Originalschrift ist meist nur als Teilmenge eingebettet — ein Wort neu zu tippen ist im Browser daher nicht möglich. Üblich ist, den alten Text mit einem weißen Rechteck zu überdecken und neuen Text darauf zu setzen.",
+      "a1": "Ja, mit Einschränkungen. Wählen Sie „Text bearbeiten“ und klicken Sie eine Zeile an: Sie wird mit der dahinter gemessenen Farbe überdeckt und mit Ihrem Wortlaut neu gezeichnet — auf der ursprünglichen Grundlinie, in der nächstliegenden Standardschrift. So funktioniert PDF-Bearbeitung im Browser: Ein PDF speichert platzierte Glyphen, keine Absätze, und seine Schriften sind meist nur als Teilmenge eingebettet, sodass die Seite nicht wirklich neu umbrochen werden kann. Kurze Änderungen sind nicht zu erkennen; ersetzen Sie ein Wort durch ein viel längeres, läuft es nach rechts über, und der folgende Text rückt nicht nach.",
       "q2": "Ist die Unterschrift rechtsverbindlich?",
       "a2": "Es ist eine visuelle Unterschrift: ein Bild Ihrer Unterschrift auf der Seite, was die meisten Dokumente verlangen. Es ist keine kryptografische digitale Signatur — dafür bräuchte es einen privaten Schlüssel und ein Zertifikat, und diese Website hat keinen Server, der beides halten könnte.",
       "q3": "Gehen meine Formulareinträge beim Umsortieren der Seiten verloren?",
       "a3": "Beim Neuaufbau des Dokuments zum Umsortieren geht das interaktive Formular verloren. Aktivieren Sie deshalb zuerst „Fixieren“ im Reiter „Formularfelder“. Dadurch werden Ihre Einträge dauerhaft auf die Seite gezeichnet und überstehen jede Seitenänderung.",
       "q4": "Verlässt meine Datei meinen Computer?",
-      "a4": "Nein. Das Dokument wird vollständig in Ihrem Browser geöffnet, bearbeitet und gespeichert. Es gibt keinen Upload, keinen Server und keine Kopie irgendwo."
+      "a4": "Nein. Das Dokument wird vollständig in Ihrem Browser geöffnet, bearbeitet und gespeichert. Es gibt keinen Upload, keinen Server und keine Kopie irgendwo.",
+      "q5": "Wird der ursprüngliche Text beim Ersetzen entfernt?",
+      "a5": "Nein. Der alte Text wird übermalt, aber die Glyphen bleiben in der Datei und eine Textsuche findet sie weiterhin. Für einen Tippfehler ist das in Ordnung. Um etwas wirklich zu entfernen, müssen Sie die ganze Seite löschen oder das Dokument als Bilder exportieren — ein weißes Kästchen ist keine Schwärzung, weder hier noch in einem anderen PDF-Editor."
     }
   },
   "editor": {
@@ -596,6 +599,13 @@
     "movePageUp": "Seite nach oben",
     "movePageDown": "Seite nach unten",
     "stampApproved": "GENEHMIGT",
-    "cannotEditExistingText": "Vorhandener Text im PDF lässt sich nicht neu tippen. Überdecken Sie ihn mit einem weißen Rechteck und setzen Sie neuen Text darauf."
+    "cannotEditExistingText": "Mit „Text bearbeiten“ tippen Sie eine vorhandene Zeile neu; mit „Text hinzufügen“ setzen Sie etwas Neues darauf.",
+    "editText": "Text bearbeiten",
+    "editThisLine": "Diese Zeile bearbeiten",
+    "editTextHint": "Klicken Sie auf eine Zeile des vorhandenen Textes, um sie neu zu tippen. Die Zeile wird in ihrer eigenen Hintergrundfarbe überdeckt und neu gezeichnet — der Rest der Seite bleibt, wo er ist.",
+    "noTextLayer": "Diese Seite hat keine Textebene — sie ist ein Scan oder ein Bild. Überdecken Sie sie mit einem weißen Rechteck und setzen Sie eigenen Text ein.",
+    "background": "Abdeckfarbe",
+    "revert": "Zurücksetzen",
+    "replacesOriginal": "Ersetzt"
   }
 }

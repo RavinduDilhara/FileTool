@@ -204,6 +204,32 @@ export function ItemView({ item, scale }: { item: OverlayItem; scale: number }) 
         </span>
       );
 
+    case "replace":
+      return (
+        <span
+          /* The patch and the new wording, previewed exactly as the overlay
+             will draw them: an opaque box in the sampled paper colour, with
+             the text sitting on the ORIGINAL baseline rather than centred. */
+          className="absolute inset-0 block overflow-visible whitespace-pre"
+          style={{
+            backgroundColor: item.background,
+            color: item.color,
+            fontSize: `${item.size * scale}px`,
+            fontFamily: cssFont(item.font),
+            fontWeight: item.bold ? 700 : 400,
+            fontStyle: item.italic ? "italic" : "normal",
+            lineHeight: 1,
+          }}
+        >
+          <span
+            className="absolute left-0"
+            style={{ top: `${item.baseline * 100}%`, transform: "translateY(-100%)" }}
+          >
+            {item.text}
+          </span>
+        </span>
+      );
+
     case "note":
       return (
         <div

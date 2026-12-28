@@ -261,7 +261,7 @@
     },
     "pdfEditor": {
       "title": "How to edit a PDF",
-      "body": "Choose your file and it opens in your browser — nothing is uploaded. Pick a tool from the strip: type text, draw with the pen, highlight a passage, drop a note or a stamp, or draw your signature once and place it. Use the page rail to reorder, rotate, duplicate or delete pages, and the Form fields tab to fill in anything the document asks for. Undo takes back any step. Press Convert to download the edited PDF."
+      "body": "Choose your file and it opens in your browser — nothing is uploaded. Pick a tool from the strip: click Edit text and then any line to retype what the document already says, type new text, draw with the pen, highlight a passage, drop a note or a stamp, or draw your signature once and place it. Use the page rail to reorder, rotate, duplicate or delete pages, and the Form fields tab to fill in anything the document asks for. Undo takes back any step. Press Convert to download the edited PDF."
     }
   },
   "warnings": {
@@ -278,7 +278,8 @@
     "overlayImageFailed": "A signature image could not be added.",
     "overlayTextFailed": "Some text could not be added — it may contain unsupported characters.",
     "overlayShapeFailed": "A shape could not be drawn and was skipped.",
-    "formLostOnReorder": "Pages were reordered, so the form is no longer interactive. Tick “Flatten” to lock your answers into the page."
+    "formLostOnReorder": "Pages were reordered, so the form is no longer interactive. Tick “Flatten” to lock your answers into the page.",
+    "replacedTextStillInFile": "The text you replaced is covered over, not removed — the original is still inside the file and can be found by a text search. Do not use this to hide confidential information."
   },
   "errors": {
     "noFileSelected": "Select a file to continue.",
@@ -433,7 +434,7 @@
     },
     "pdfEditor": {
       "title": "PDF Editor",
-      "description": "Fill forms, sign, highlight, draw, add text and rearrange pages — all in one editor."
+      "description": "Edit existing text, fill forms, sign, highlight, draw and rearrange pages — all in one editor."
     }
   },
   "categories": {
@@ -548,13 +549,15 @@
     },
     "pdfEditor": {
       "q1": "Can I change the text that is already in the PDF?",
-      "a1": "No. A PDF stores positioned glyphs rather than editable paragraphs, and the original font is usually embedded as a partial subset, so retyping a word is not possible in a browser. The usual workaround is to cover the old text with a white rectangle and place new text over it.",
+      "a1": "Yes, within limits. Pick Edit text and click a line: it is covered with the colour sampled from behind it and redrawn with your wording, on the original baseline, in the nearest standard font. That is how browser-based PDF editing works — a PDF stores positioned glyphs, not paragraphs, and its fonts are usually embedded as partial subsets, so nothing can truly re-flow the page. Short edits are indistinguishable; replacing a word with a much longer one will overflow to the right, and the text after it will not move to make room.",
       "q2": "Is the signature legally binding?",
       "a2": "It is a visual signature: a picture of your signature drawn on the page, which is what most documents are asking for. It is not a cryptographic digital signature — that needs a private key and a certificate, and this site has no server to hold either.",
       "q3": "Does reordering pages lose my form answers?",
       "a3": "Rebuilding a document to reorder its pages drops the interactive form, so tick “Flatten” on the Form fields tab first. Flattening draws your answers permanently onto the page, and they then survive any page change.",
       "q4": "Does my file leave my computer?",
-      "a4": "No. The document is opened, edited and saved entirely in your browser. There is no upload, no server and no copy kept anywhere."
+      "a4": "No. The document is opened, edited and saved entirely in your browser. There is no upload, no server and no copy kept anywhere.",
+      "q5": "Does replacing text remove the original?",
+      "a5": "No. The old text is painted over, but the glyphs stay in the file and a text search still finds them. For a typo that is fine. To genuinely remove something you must delete the whole page, or flatten the document by exporting its pages as images — a white box is not redaction, in this or any other PDF editor."
     }
   },
   "editor": {
@@ -596,6 +599,13 @@
     "movePageUp": "Move page up",
     "movePageDown": "Move page down",
     "stampApproved": "APPROVED",
-    "cannotEditExistingText": "Text already in the PDF cannot be retyped. Cover it with a white rectangle and add new text on top."
+    "cannotEditExistingText": "Use Edit text to retype a line the document already contains, or Add text to place something new on top.",
+    "editText": "Edit text",
+    "editThisLine": "Edit this line",
+    "editTextHint": "Click any line of the document's own text to retype it. The line is covered in its own background colour and redrawn — the rest of the page does not move.",
+    "noTextLayer": "This page has no text layer — it is a scan or an image. Cover it with a white rectangle and add your own text instead.",
+    "background": "Patch colour",
+    "revert": "Revert",
+    "replacesOriginal": "Replaces"
   }
 }

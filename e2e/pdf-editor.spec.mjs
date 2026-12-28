@@ -15,13 +15,14 @@
  *   4. form answers and annotations survive together
  *   5. pages can be reordered, and an annotation stays with its own page
  *   6. undo really walks an edit back
+ *   7. a line of the document's OWN text can be retyped
  */
 import { chromium } from "playwright";
 import { createServer } from "node:http";
 import { readFile, writeFile, mkdtemp } from "node:fs/promises";
 import { join, extname } from "node:path";
 import { tmpdir } from "node:os";
-import { PDFDocument, StandardFonts } from "pdf-lib";
+import { PDFDocument, rgb, StandardFonts } from "pdf-lib";
 
 const TYPES = {
   ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript",
@@ -48,6 +49,16 @@ const font = await doc.embedFont(StandardFonts.Helvetica);
 for (let i = 0; i < 3; i++) {
   doc.addPage([400, 560]).drawText(`ORIGINAL${i}`, { x: 40, y: 470, size: 22, font });
 }
+/*
+ * Page 3 carries dark red text on an amber band. Editing a line on a WHITE
+ * page proves almost nothing about the colour sampling - black on white is
+ * also what every fallback returns. This is the page that tells them apart.
+ */
+const tinted = doc.getPages()[2];
+tinted.drawRectangle({ x: 0, y: 300, width: 400, height: 60, color: rgb(0.996, 0.953, 0.78) });
+tinted.drawText("TINTED LINE", {
+  x: 40, y: 320, size: 20, font, color: rgb(0.725, 0.11, 0.11),
+});
 const applicant = doc.getForm().createTextField("applicant.name");
 applicant.addToPage(doc.getPages()[0], { x: 20, y: 300, width: 220, height: 20, font });
 const srcPath = join(dir, "contract.pdf");
@@ -273,16 +284,78 @@ async function stage(page) {
   await page.close();
 }
 
+// ======================= 7. edit the document's own text ==================
+{
+  const page = await open();
+  await page.getByRole("button", { name: "Edit text", exact: true }).click();
+
+  // The text layer is read lazily, only once this mode is picked.
+  const line = page.getByRole("button", { name: /Edit this line: ORIGINAL0/i });
+  await line.waitFor({ timeout: 20000 });
+  await line.scrollIntoViewIfNeeded();
+  await line.click();
+
+  const field = page.getByLabel("Text", { exact: true });
+  await field.waitFor({ timeout: 10000 });
+  // What the editor read out of the document, before anything is changed.
+  const detected = await field.inputValue();
+  await field.fill("RETYPED LINE");
+
+  const bytes = await convert(page);
+  const pages = await textPerPage(bytes);
+  results.editText = {
+    detected,
+    page: pages[0],
+    // Covering text does not remove it; the warning has to say so.
+    warned: await page
+      .getByText(/covered over, not removed/i)
+      .count()
+      .then((n) => n > 0),
+  };
+  await page.close();
+}
+
+// ============= 8. colours sampled off a tinted page ======================
+{
+  const page = await open();
+  await page.getByRole("button", { name: /^page 3$/i }).click();
+  await page.waitForTimeout(900);
+  await page.getByRole("button", { name: "Edit text", exact: true }).click();
+
+  const line = page.getByRole("button", { name: /Edit this line: TINTED LINE/i });
+  await line.waitFor({ timeout: 20000 });
+  await line.scrollIntoViewIfNeeded();
+  await line.click();
+
+  await page.getByLabel("Text", { exact: true }).waitFor({ timeout: 10000 });
+  results.colours = {
+    background: await page.getByLabel(/patch colour/i).inputValue(),
+    text: await page.getByLabel(/^colour$/i).inputValue(),
+  };
+  await page.close();
+}
+
 console.log("\n=== add text   ", JSON.stringify(results.text));
 console.log("=== ink        ", JSON.stringify(results.ink));
 console.log("=== drag       ", JSON.stringify(results.drag));
 console.log("=== form+stamp ", JSON.stringify(results.both));
 console.log("=== reorder    ", JSON.stringify(results.reorder));
 console.log("=== undo       ", JSON.stringify(results.undo));
+console.log("=== edit text  ", JSON.stringify(results.editText));
+console.log("=== colours    ", JSON.stringify(results.colours));
 console.log("=== page errors:", errors.length ? errors.join(" | ") : "(none)");
 
 await browser.close();
 server.close();
+
+/* Colours are binned before counting, so near rather than exact. */
+function nearHex(actual, expected, tolerance = 14) {
+  if (typeof actual !== "string" || !/^#[0-9a-f]{6}$/i.test(actual)) return false;
+  const channels = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+  return channels(actual).every(
+    (value, index) => Math.abs(value - channels(expected)[index]) <= tolerance,
+  );
+}
 
 const checks = {
   "text reached the page": /TYPED BY THE EDITOR/.test(results.text ?? ""),
@@ -298,6 +371,11 @@ const checks = {
   "the marker is not on page one": !/MARKER/.test(results.reorder?.[1] ?? ""),
   "undo removed the item": results.undo?.afterUndo === results.undo?.added - 1,
   "redo put it back": results.undo?.afterRedo === results.undo?.added,
+  "the document's own line was detected": results.editText?.detected === "ORIGINAL0",
+  "the retyped wording reached the page": /RETYPED LINE/.test(results.editText?.page ?? ""),
+  "the user was warned the original remains": results.editText?.warned === true,
+  "the amber background was sampled": nearHex(results.colours?.background, "#fef3c7"),
+  "the dark red ink was sampled": nearHex(results.colours?.text, "#b91c1c"),
   "no page errors": errors.length === 0,
 };
 

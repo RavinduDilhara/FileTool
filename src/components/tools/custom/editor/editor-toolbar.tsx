@@ -12,6 +12,7 @@ import {
   Square,
   Stamp,
   StickyNote,
+  TextCursorInput,
   Type,
   Undo2,
   ZoomIn,
@@ -48,6 +49,7 @@ export type ToolbarLabels = Record<EditorMode | "sign" | "image", string> & {
 
 const MODES: { mode: EditorMode; Icon: typeof Type }[] = [
   { mode: "select", Icon: MousePointer2 },
+  { mode: "editText", Icon: TextCursorInput },
   { mode: "text", Icon: Type },
   { mode: "draw", Icon: Pencil },
   { mode: "highlight", Icon: Highlighter },
