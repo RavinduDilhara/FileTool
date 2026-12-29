@@ -29,6 +29,10 @@ export type InspectorLabels = {
   background: string;
   revert: string;
   replacesOriginal: string;
+  url: string;
+  urlPlaceholder: string;
+  underline: string;
+  urlMissing: string;
 };
 
 export function Inspector({
@@ -56,6 +60,32 @@ export function Inspector({
 
   return (
     <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3">
+      {item.kind === "link" && (
+        <>
+          <Field label={labels.url}>
+            <input
+              type="url"
+              inputMode="url"
+              aria-label={labels.url}
+              placeholder={labels.urlPlaceholder}
+              disabled={disabled}
+              value={item.url}
+              onChange={(event) => onChange({ url: event.target.value })}
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-normal normal-case tracking-normal text-slate-900 outline-none focus:border-brand-300"
+            />
+          </Field>
+          {item.url.trim().length === 0 ? (
+            <p className="text-xs font-medium text-amber-700">{labels.urlMissing}</p>
+          ) : null}
+          <Toggle
+            label={labels.underline}
+            on={item.underline}
+            disabled={disabled}
+            onClick={() => onChange({ underline: !item.underline })}
+          />
+        </>
+      )}
+
       {item.kind === "replace" && (
         <p className="rounded-xl bg-slate-50 px-2.5 py-1.5 text-xs text-slate-600">
           {labels.replacesOriginal}
@@ -162,7 +192,7 @@ export function Inspector({
         </Field>
       )}
 
-      {item.kind !== "image" && item.kind !== "ink" && (
+      {item.kind !== "image" && item.kind !== "ink" && item.kind !== "link" && (
         <Field label={labels.colour}>
           <input
             type="color"

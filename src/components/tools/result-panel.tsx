@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useLocale } from "next-intl";
 import { useDynamicTranslations } from "@/i18n/dynamic";
-import { Download, FileArchive } from "lucide-react";
+import { Download, FileArchive, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
 import { OutputPreview } from "@/components/tools/preview";
@@ -141,6 +141,16 @@ export function ResultPanel({
                   {formatBytes(output.data.byteLength, locale)}
                 </p>
               </div>
+              {output.mime === "application/pdf" ? (
+                <Button
+                  variant="secondary"
+                  onClick={() => printOutput(output)}
+                  title={t("common.print")}
+                >
+                  <Printer className="size-4" aria-hidden />
+                  {t("common.print")}
+                </Button>
+              ) : null}
               <Button onClick={() => downloadOutput(output)}>
                 <Download className="size-4" aria-hidden />
                 {t("common.download")}
@@ -152,4 +162,53 @@ export function ResultPanel({
       </div>
     </section>
   );
+}
+
+/**
+ * Print a finished PDF without downloading it first.
+ *
+ * Loaded into an offscreen iframe and printed from there, rather than opened
+ * in a new tab: a tab needs a popup allowance the user has not given, and
+ * `window.print()` on this page would print the site around the document.
+ *
+ * The object URL and the frame are released once the print dialog closes -
+ * which is what `afterprint` reports - with a timeout as a backstop, because
+ * a browser that never fires it would otherwise leak the whole file.
+ */
+function printOutput(output: OutputFile) {
+  const url = URL.createObjectURL(new Blob([output.data as BlobPart], { type: output.mime }));
+
+  const frame = document.createElement("iframe");
+  frame.setAttribute("aria-hidden", "true");
+  frame.style.position = "fixed";
+  frame.style.width = "0";
+  frame.style.height = "0";
+  frame.style.border = "0";
+  frame.style.visibility = "hidden";
+
+  let released = false;
+  const release = () => {
+    if (released) return;
+    released = true;
+    URL.revokeObjectURL(url);
+    frame.remove();
+  };
+
+  frame.onload = () => {
+    try {
+      const view = frame.contentWindow;
+      if (!view) return release();
+      view.addEventListener("afterprint", release, { once: true });
+      view.focus();
+      view.print();
+      // Backstop: not every browser fires `afterprint`, and some fire it
+      // before the dialog has really closed.
+      setTimeout(release, 60_000);
+    } catch {
+      release();
+    }
+  };
+
+  frame.src = url;
+  document.body.append(frame);
 }

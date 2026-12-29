@@ -4,6 +4,7 @@ import {
   Circle,
   Highlighter,
   ImagePlus,
+  Link2,
   Minus,
   MousePointer2,
   Pencil,
@@ -56,6 +57,7 @@ const MODES: { mode: EditorMode; Icon: typeof Type }[] = [
   { mode: "line", Icon: Minus },
   { mode: "rect", Icon: Square },
   { mode: "ellipse", Icon: Circle },
+  { mode: "link", Icon: Link2 },
   { mode: "note", Icon: StickyNote },
   { mode: "stamp", Icon: Stamp },
 ];

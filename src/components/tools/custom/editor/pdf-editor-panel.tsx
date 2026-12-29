@@ -8,7 +8,9 @@ import { useDynamicTranslations } from "@/i18n/dynamic";
 import { cn } from "@/lib/utils";
 import { normaliseRotation } from "@/lib/pdf/geometry";
 import {
+  addImport,
   addItem,
+  addSource,
   bringToFront,
   canRedo,
   canUndo,
@@ -31,6 +33,7 @@ import {
   type EditorDoc,
   type History,
 } from "@/lib/pdf/editor-state";
+import { blankPageSize } from "@/lib/pdf/pages";
 import type { FormValues, OverlayItem } from "@/types/pdf-edit";
 import { SignaturePad, type SignatureBitmap } from "../signature-pad";
 import type { CustomPanelProps } from "../index";
@@ -46,7 +49,10 @@ import {
   type EditorMode,
   type Palette,
 } from "./model";
-import { usePdfDoc } from "./use-pdf-doc";
+import { makeResolver } from "./resolve-page";
+import { useImportedPdfs, usePdfDoc } from "./use-pdf-doc";
+import { AddPagesMenu } from "./add-pages-menu";
+import { SearchBar } from "./search-bar";
 import type { ItemGesture } from "./placed-item";
 
 /**
@@ -87,6 +93,7 @@ export function PdfEditorPanel({
   const [signing, setSigning] = useState(false);
   const [signature, setSignature] = useState<SignatureBitmap | null>(null);
   const imageInput = useRef<HTMLInputElement>(null);
+  const imports = useImportedPdfs();
 
   /*
    * The page plan is seeded from the document by DERIVING it, not by setting
@@ -112,6 +119,8 @@ export function PdfEditorPanel({
     setOption("values", options.values);
     setOption("flatten", options.flatten);
     setOption("pages", options.pages);
+    setOption("extra", options.extra);
+    setOption("imports", options.imports);
   }, [doc, pdf.pageCount, setOption]);
 
   /** An undoable change. */
@@ -160,6 +169,22 @@ export function PdfEditorPanel({
   const pageItems = itemsOnPage(doc, sourcePage);
   const selected = doc.items.find((item) => item.id === selectedId);
 
+  /*
+   * One place that turns a source number into "this document, that page".
+   * Everything downstream - the rail, the stage, the text search - draws
+   * through it, so none of them has to know whether a page came from the
+   * original file, a second one the user inserted, or nowhere at all.
+   */
+  const resolve = useMemo(
+    () => makeResolver(doc, pdf, imports.sources),
+    [doc, pdf, imports.sources],
+  );
+  const current = resolve(sourcePage);
+  const pageAspect =
+    current && current.size.height > 0
+      ? current.size.width / current.size.height
+      : 1;
+
   /* ---- actions ---------------------------------------------------- */
 
   /*
@@ -188,24 +213,60 @@ export function PdfEditorPanel({
 
   const placeSignature = () => {
     if (!signature) return;
-    const size = pdf.sizes[sourcePage];
-    const aspect = size ? size.width / size.height : 1;
-    create(itemFromImage(signature.data, signature, sourcePage, aspect));
+    create(itemFromImage(signature.data, signature, sourcePage, pageAspect));
     setSigning(false);
   };
 
   async function placeImage(picked: File) {
     const data = new Uint8Array(await picked.arrayBuffer());
-    const size = pdf.sizes[sourcePage];
-    const aspect = size ? size.width / size.height : 1;
     try {
       const bitmap = await createImageBitmap(new Blob([data as BlobPart]));
-      create(itemFromImage(data, bitmap, sourcePage, aspect));
+      create(itemFromImage(data, bitmap, sourcePage, pageAspect));
       bitmap.close();
     } catch {
       // An unreadable picture should not take the editor down with it.
-      create(itemFromImage(data, { width: 4, height: 3 }, sourcePage, aspect));
+      create(itemFromImage(data, { width: 4, height: 3 }, sourcePage, pageAspect));
     }
+  }
+
+  /* ---- adding pages ------------------------------------------------ */
+
+  function addBlankPage() {
+    const size = blankPageSize(pdf.sizes[0]);
+    apply((at) => addSource(at, { kind: "blank", ...size }, pdf.pageCount, planIndex));
+    setPlanIndex(planIndex + 1);
+  }
+
+  /**
+   * Insert every page of another PDF after the current one.
+   *
+   * The file is opened twice over: once with pdf.js so its pages can be drawn
+   * in the rail and on the stage, and once as raw bytes that travel to the
+   * worker on export. Re-reading it at export time is not an option - the
+   * worker has no access to the user's disk, and a `File` handle can go stale
+   * if the file changes underneath the page.
+   */
+  async function insertPages(picked: File) {
+    const id = `imp-${Date.now().toString(36)}`;
+    const bytes = new Uint8Array(await picked.arrayBuffer());
+
+    // The page count has to come from the returned handle: `imports.sources`
+    // will not carry this document until the next render.
+    const opened = await imports.open(id, picked);
+
+    apply((at) => {
+      let next = addImport(at, id, bytes);
+      for (let page = 0; page < opened.pageCount; page += 1) {
+        next = addSource(
+          next,
+          { kind: "import", doc: id, page },
+          pdf.pageCount,
+          planIndex + page,
+        );
+      }
+      return next;
+    });
+    setPlanIndex(planIndex + 1);
   }
 
   const seedValues = useCallback(
@@ -219,11 +280,62 @@ export function PdfEditorPanel({
     [seed],
   );
 
+  /*
+   * Keyboard shortcuts.
+   *
+   * Bound on the window rather than on a focusable wrapper: the thing the
+   * user is looking at is a canvas, which takes no focus, and requiring a
+   * click on exactly the right element before Ctrl+Z works is the kind of
+   * detail that makes an editor feel broken. Anything typed into an input is
+   * left alone - Ctrl+Z inside the URL field has to undo the typing.
+   */
+  useEffect(() => {
+    if (disabled) return;
+
+    const handler = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const typing =
+        target?.isContentEditable === true ||
+        ["INPUT", "TEXTAREA", "SELECT"].includes(target?.tagName ?? "");
+
+      const meta = event.ctrlKey || event.metaKey;
+
+      if (meta && event.key.toLowerCase() === "z" && !typing) {
+        event.preventDefault();
+        setHistory(event.shiftKey ? redo : undo);
+        return;
+      }
+      if (meta && event.key.toLowerCase() === "y" && !typing) {
+        event.preventDefault();
+        setHistory(redo);
+        return;
+      }
+      if (event.key === "Escape") {
+        setSelectedId(null);
+        setMode("select");
+        return;
+      }
+      if ((event.key === "Delete" || event.key === "Backspace") && !typing) {
+        setSelectedId((id) => {
+          if (id) {
+            event.preventDefault();
+            apply((at) => removeItem(at, id));
+          }
+          return null;
+        });
+      }
+    };
+
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [apply, disabled]);
+
   /* ---- labels ----------------------------------------------------- */
 
   const toolbarLabels: ToolbarLabels = {
     select: t("editor.select"),
     editText: t("editor.editText"),
+    link: t("editor.link"),
     text: t("editor.addText"),
     note: t("editor.note"),
     stamp: t("editor.stamp"),
@@ -263,6 +375,10 @@ export function PdfEditorPanel({
     background: t("editor.background"),
     revert: t("editor.revert"),
     replacesOriginal: t("editor.replacesOriginal"),
+    url: t("editor.url"),
+    urlPlaceholder: t("editor.urlPlaceholder"),
+    underline: t("editor.underline"),
+    urlMissing: t("editor.urlMissing"),
   };
 
   /* ---- render ----------------------------------------------------- */
@@ -289,6 +405,38 @@ export function PdfEditorPanel({
         <Tab active={tab === "form"} onClick={() => setTab("form")}>
           {t("editor.tabForm")}
         </Tab>
+
+        {tab === "annotate" ? (
+          <>
+            <AddPagesMenu
+              disabled={disabled}
+              labels={{
+                add: t("editor.addPages"),
+                blank: t("editor.addBlankPage"),
+                fromFile: t("editor.addFromFile"),
+              }}
+              onBlank={addBlankPage}
+              onFile={(picked) => void insertPages(picked)}
+            />
+            <SearchBar
+              plan={plan}
+              resolve={resolve}
+              labels={{
+                search: t("editor.search"),
+                placeholder: t("editor.searchPlaceholder"),
+                searching: t("editor.searching"),
+                results: (position, total) =>
+                  t("editor.searchResults", { position, total }),
+                none: t("editor.searchNone"),
+                previous: t("common.previous"),
+                next: t("common.next"),
+                close: t("common.close"),
+              }}
+              onGo={setPlanIndex}
+            />
+          </>
+        ) : null}
+
         <p className="ml-auto text-xs text-slate-500">
           {t("editor.itemCount", { count: doc.items.length })}
         </p>
@@ -368,7 +516,7 @@ export function PdfEditorPanel({
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_260px] xl:grid-cols-[150px_minmax(0,1fr)_260px]">
             <div className="order-2 hidden xl:order-1 xl:block">
               <PageRail
-                pdf={pdf}
+                resolve={resolve}
                 plan={plan}
                 current={planIndex}
                 disabled={disabled}
@@ -412,7 +560,7 @@ export function PdfEditorPanel({
 
             <div className="order-1 flex flex-col gap-3 xl:order-2">
               <PageStage
-                pdf={pdf}
+                page={current}
                 sourcePage={sourcePage}
                 rotation={rotation}
                 zoom={zoom}

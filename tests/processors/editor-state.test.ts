@@ -1,14 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
+  addImport,
   addItem,
+  addSource,
   bringToFront,
   canRedo,
   canUndo,
   commit,
   commitFrom,
   deletePage,
+  describeSource,
   duplicatePage,
   emptyDoc,
+  exportItems,
   HISTORY_LIMIT,
   identityPlan,
   initHistory,
@@ -157,7 +161,108 @@ describe("toOptions", () => {
       items: [text("a", 0), text("b", 1)],
       pages: deletePage(identityPlan(2), 1),
     };
-    expect(toOptions(doc, 2).items?.map((item) => item.id)).toEqual(["a"]);
+    // Ids are suffixed with the output slot, so a duplicated page's copies
+    // stay distinguishable.
+    expect(toOptions(doc, 2).items?.map((item) => item.id)).toEqual(["a@0"]);
+  });
+
+  it("sends the extra sources and their bytes once a page is added", () => {
+    const doc = addSource(emptyDoc(1), { kind: "blank", width: 10, height: 20 }, 1, 0);
+    const options = toOptions(doc, 1);
+    expect(options.extra).toEqual([{ kind: "blank", width: 10, height: 20 }]);
+    expect(options.pages).toHaveLength(2);
+  });
+});
+
+/*
+ * The translation the processor depends on. Items are stored against the
+ * page they were placed on - which is what stops a reorder moving someone's
+ * signature - but the processor stamps the document it has just rebuilt, so
+ * somebody has to renumber them.
+ */
+describe("exportItems", () => {
+  it("is the identity for an untouched document", () => {
+    const doc: EditorDoc = { ...emptyDoc(2), items: [text("a", 0), text("b", 1)] };
+    expect(exportItems(doc).map((item) => item.page)).toEqual([0, 1]);
+  });
+
+  it("renumbers an annotation onto its page's new position", () => {
+    const doc: EditorDoc = {
+      ...emptyDoc(3),
+      items: [text("a", 2)],
+      pages: movePage(identityPlan(3), 2, 0),
+    };
+    const [only] = exportItems(doc);
+    expect(only?.page).toBe(0);
+  });
+
+  it("emits a duplicated page's annotations once per copy", () => {
+    const doc: EditorDoc = {
+      ...emptyDoc(2),
+      items: [text("a", 0)],
+      pages: duplicatePage(identityPlan(2), 0),
+    };
+    expect(exportItems(doc).map((item) => item.page)).toEqual([0, 1]);
+  });
+
+  it("drops the annotations of a deleted page", () => {
+    const doc: EditorDoc = {
+      ...emptyDoc(2),
+      items: [text("a", 0), text("b", 1)],
+      pages: deletePage(identityPlan(2), 0),
+    };
+    expect(exportItems(doc).map((item) => item.id)).toEqual(["b@0"]);
+  });
+
+  it("keeps paint order within a page", () => {
+    const doc: EditorDoc = {
+      ...emptyDoc(1),
+      items: [text("under", 0), text("over", 0)],
+    };
+    expect(exportItems(doc).map((item) => item.id)).toEqual(["under@0", "over@0"]);
+  });
+
+  it("carries annotations placed on an added page", () => {
+    // Source 1 is the blank sheet, numbered after the original's one page.
+    const added = addSource(emptyDoc(1), { kind: "blank", width: 10, height: 20 }, 1, 0);
+    const doc: EditorDoc = { ...added, items: [text("a", 1)] };
+    const [only] = exportItems(doc);
+    expect(only?.page).toBe(1);
+  });
+});
+
+describe("added pages", () => {
+  it("numbers a new source after the original's pages", () => {
+    const doc = addSource(emptyDoc(3), { kind: "blank", width: 1, height: 2 }, 3, 0);
+    expect(sourcePages(doc.pages)).toEqual([0, 3, 1, 2]);
+  });
+
+  it("inserts directly after the page it was added from", () => {
+    const doc = addSource(emptyDoc(3), { kind: "blank", width: 1, height: 2 }, 3, 2);
+    expect(sourcePages(doc.pages)).toEqual([0, 1, 2, 3]);
+  });
+
+  it("clamps an out-of-range insertion point to the end", () => {
+    const doc = addSource(emptyDoc(2), { kind: "blank", width: 1, height: 2 }, 2, 99);
+    expect(sourcePages(doc.pages)).toEqual([0, 1, 2]);
+  });
+
+  it("reports what a source index refers to", () => {
+    const doc = addSource(emptyDoc(2), { kind: "blank", width: 1, height: 2 }, 2, 1);
+    expect(describeSource(doc, 0, 2)).toEqual({ kind: "original", page: 0 });
+    expect(describeSource(doc, 2, 2)).toEqual({ kind: "blank", width: 1, height: 2 });
+    expect(describeSource(doc, 9, 2)).toBeNull();
+  });
+
+  it("an added page makes the document dirty on its own", () => {
+    expect(isDirty(addSource(emptyDoc(1), { kind: "blank", width: 1, height: 2 }, 1, 0), 1)).toBe(true);
+  });
+
+  it("keeps imported bytes under their own key", () => {
+    const bytes = new Uint8Array([1, 2, 3]);
+    const doc = addImport(emptyDoc(1), "imp-1", bytes);
+    expect(doc.imports["imp-1"]).toBe(bytes);
+    expect(toOptions(doc, 1).imports).toBeUndefined();
   });
 });
 

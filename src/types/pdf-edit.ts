@@ -118,6 +118,20 @@ export type OverlayItem =
       font?: FontFamily;
     })
   | (OverlayBox & {
+      /**
+       * A clickable area that opens a URL.
+       *
+       * A real PDF link annotation, not a picture of one: the rectangle
+       * becomes a /Link annot, so a reader opens the address when it is
+       * clicked. The optional underline is only decoration for the benefit
+       * of someone looking at a printout.
+       */
+      kind: "link";
+      url: string;
+      color: string;
+      underline: boolean;
+    })
+  | (OverlayBox & {
       kind: "highlight";
       color: string;
       /** 0..1. Drawn under nothing - PDF has no multiply blend here - so a
@@ -157,13 +171,32 @@ export type FontFamily = "helvetica" | "times" | "courier";
  * rather than three operations that have to be applied in the right order.
  */
 export type PagePlanEntry = {
-  /** Index into the ORIGINAL document. */
+  /**
+   * Index into the SOURCE LIST, not just the original document.
+   *
+   * Indices below the original page count are that page. Anything at or
+   * above it is an entry in `extra` - a blank sheet, or a page lifted out of
+   * a second PDF. Numbering them as a continuation of the original means
+   * reordering, rotating, duplicating and deleting keep working on one list
+   * with one set of rules, rather than needing a branch per page origin.
+   */
   source: number;
   /** Added to whatever rotation the page already carries. */
   rotate: 0 | 90 | 180 | 270;
 };
 
 export type PagePlan = PagePlanEntry[];
+
+/** Where a page that is NOT in the original document comes from. */
+export type PageSource =
+  | { kind: "blank"; width: number; height: number }
+  | {
+      kind: "import";
+      /** Key into `EditPdfOptions.imports`. */
+      doc: string;
+      /** 0-based page index within that imported document. */
+      page: number;
+    };
 
 /** Options for the `signPdf` processor. */
 export type SignOptions = { items: OverlayItem[] };
@@ -181,7 +214,20 @@ export type FillFormOptions = { values: FormValues; flatten: boolean };
 export type EditPdfOptions = {
   values?: FormValues;
   flatten?: boolean;
+  /**
+   * Addressed by OUTPUT page index.
+   *
+   * The editor holds annotations against their SOURCE page, so that moving a
+   * page cannot move someone's signature onto a different one. The mapping
+   * to output positions happens on the way out, in `toOptions`, because by
+   * then the plan is final - and because a page that was duplicated needs
+   * its annotations emitted once per copy.
+   */
   items?: OverlayItem[];
   /** Omitted or empty means "keep every page as it is". */
   pages?: PagePlan;
+  /** Pages that are not in the original document, indexed after it. */
+  extra?: PageSource[];
+  /** The raw bytes of each imported document, keyed as `PageSource.doc`. */
+  imports?: Record<string, Uint8Array>;
 };

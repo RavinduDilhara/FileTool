@@ -13,19 +13,31 @@ import type {
   OverlayItem,
   PagePlan,
   PagePlanEntry,
+  PageSource,
 } from "@/types/pdf-edit";
 
 export type EditorDoc = {
   /** One entry per OUTPUT page. See `PagePlan`. */
   pages: PagePlan;
-  /** Addressed by ORIGINAL page index, not by position in `pages`. */
+  /** Pages added to the document: blank sheets, or pages from another PDF. */
+  extra: PageSource[];
+  /** Addressed by SOURCE page index, not by position in `pages`. */
   items: OverlayItem[];
   values: FormValues;
   flatten: boolean;
+  /** Bytes of each imported document, keyed as `PageSource.doc`. */
+  imports: Record<string, Uint8Array>;
 };
 
 export function emptyDoc(pageCount: number): EditorDoc {
-  return { pages: identityPlan(pageCount), items: [], values: {}, flatten: false };
+  return {
+    pages: identityPlan(pageCount),
+    extra: [],
+    items: [],
+    values: {},
+    flatten: false,
+    imports: {},
+  };
 }
 
 export function identityPlan(pageCount: number): PagePlan {
@@ -90,9 +102,53 @@ export function rotatePage(plan: PagePlan, index: number, by: number): PagePlan 
   return next;
 }
 
-/** Which original pages survive into the output, in output order. */
+/** Which source pages survive into the output, in output order. */
 export function sourcePages(plan: PagePlan): number[] {
   return plan.map((entry) => entry.source);
+}
+
+/**
+ * Append a page that is not in the original document, after `after`.
+ *
+ * The new source is numbered as a continuation of the original's pages, so
+ * every existing operation - move, rotate, duplicate, delete, and the
+ * annotation addressing - works on it with no special case at all.
+ */
+export function addSource(
+  doc: EditorDoc,
+  source: PageSource,
+  pageCount: number,
+  after: number,
+): EditorDoc {
+  const index = pageCount + doc.extra.length;
+  const pages = doc.pages.slice();
+  pages.splice(
+    Math.min(Math.max(after + 1, 0), pages.length),
+    0,
+    { source: index, rotate: 0 },
+  );
+
+  return { ...doc, extra: [...doc.extra, source], pages };
+}
+
+/** Register an imported document's bytes under a fresh key. */
+export function addImport(
+  doc: EditorDoc,
+  id: string,
+  bytes: Uint8Array,
+): EditorDoc {
+  return { ...doc, imports: { ...doc.imports, [id]: bytes } };
+}
+
+/** What a source index refers to: an original page, or an added one. */
+export function describeSource(
+  doc: EditorDoc,
+  source: number,
+  pageCount: number,
+): PageSource | { kind: "original"; page: number } | null {
+  if (source < 0) return null;
+  if (source < pageCount) return { kind: "original", page: source };
+  return doc.extra[source - pageCount] ?? null;
 }
 
 /**
@@ -157,6 +213,7 @@ export function isDirty(doc: EditorDoc, pageCount: number): boolean {
     doc.items.length > 0 ||
     Object.keys(doc.values).length > 0 ||
     doc.flatten ||
+    doc.extra.length > 0 ||
     !isIdentityPlan(doc.pages, pageCount)
   );
 }
@@ -169,13 +226,46 @@ export function isDirty(doc: EditorDoc, pageCount: number): boolean {
  * document", which is what preserves forms and links.
  */
 export function toOptions(doc: EditorDoc, pageCount: number): EditPdfOptions {
-  const plan = isIdentityPlan(doc.pages, pageCount) ? undefined : doc.pages;
+  const untouched =
+    doc.extra.length === 0 && isIdentityPlan(doc.pages, pageCount);
+
   return {
     values: doc.values,
     flatten: doc.flatten,
-    items: visibleItems(doc),
-    ...(plan ? { pages: plan } : {}),
+    items: exportItems(doc),
+    ...(untouched
+      ? {}
+      : { pages: doc.pages, extra: doc.extra, imports: doc.imports }),
   };
+}
+
+/**
+ * Annotations addressed by OUTPUT page rather than by source page.
+ *
+ * The editor stores an item against the page it was placed on, which is what
+ * stops a reorder from dragging someone's signature onto a different page.
+ * The processor, though, stamps the document it has just rebuilt - so the
+ * translation has to happen somewhere, and here is the only place that knows
+ * both the plan and the items.
+ *
+ * A page that was duplicated emits its annotations once per copy, so the two
+ * copies look alike. An item whose page was deleted emits nothing, which is
+ * how a deleted page's annotations disappear from the export while staying
+ * in the undo history.
+ */
+export function exportItems(doc: EditorDoc): OverlayItem[] {
+  const out: OverlayItem[] = [];
+
+  for (const [output, entry] of doc.pages.entries()) {
+    for (const item of doc.items) {
+      if (item.page !== entry.source) continue;
+      // Ids have to stay distinct across copies; nothing downstream reads
+      // them, but a duplicated id in a payload is a trap for whatever does.
+      out.push({ ...item, id: `${item.id}@${output}`, page: output });
+    }
+  }
+
+  return out;
 }
 
 /* ------------------------------------------------------------------ */

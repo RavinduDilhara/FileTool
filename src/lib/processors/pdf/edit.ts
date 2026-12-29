@@ -11,18 +11,22 @@ import type { EditPdfOptions } from "@/types/pdf-edit";
  * One processor rather than three, because the three steps are not
  * independent and their ORDER is the whole correctness argument:
  *
- *   1. fill the AcroForm, because
- *   2. the overlay is addressed by ORIGINAL page index, and
- *   3. rebuilding the document for a page plan discards the AcroForm and
- *      renumbers the pages.
+ *   1. fill the AcroForm, while the document still has one;
+ *   2. rebuild the pages, which is what reordering, inserting a blank sheet
+ *      or pulling a page out of another PDF all come down to - and which
+ *      discards the AcroForm and renumbers every page;
+ *   3. stamp the annotations, addressed by OUTPUT page index.
  *
- * Run in any other order and filled fields vanish, or a signature lands on
- * whichever page happened to be dragged into its old slot. Dispatching three
- * separate processors from the UI would have put that ordering in the caller,
- * where nothing enforces it.
+ * Run them in any other order and filled fields vanish, or an annotation
+ * lands on whichever page happened to be dragged into its old slot - or, for
+ * a page that did not exist in the original at all, on no page.
+ *
+ * A document whose pages were never touched skips step 2 entirely, which is
+ * what lets a form-fill or a signature come out with its form, outlines and
+ * links intact.
  *
  * Note this is still a VISUAL edit: it draws on the page, it does not certify
- * the document, and it cannot retype text that is already there.
+ * the document, and text it replaces is covered rather than removed.
  */
 const editPdf: Processor<EditPdfOptions> = defineProcessor<EditPdfOptions>({
   id: "editPdf",
@@ -37,6 +41,7 @@ const editPdf: Processor<EditPdfOptions> = defineProcessor<EditPdfOptions>({
     const values = options.values ?? {};
     const flatten = options.flatten === true;
     const plan = options.pages;
+    const extra = options.extra ?? [];
 
     onProgress({ fraction: 0.05, stepKey: "progress.readingFile" });
     const bytes = new Uint8Array(await file.arrayBuffer());
@@ -49,15 +54,36 @@ const editPdf: Processor<EditPdfOptions> = defineProcessor<EditPdfOptions>({
     const warnings: string[] = [];
 
     if (Object.keys(values).length > 0 || flatten) {
-      onProgress({ fraction: 0.2, stepKey: "progress.fillingFields" });
+      onProgress({ fraction: 0.15, stepKey: "progress.fillingFields" });
       warnings.push(...fillFormIn(doc, values, flatten));
+      throwIfAborted(signal);
+    }
+
+    const rebuilding =
+      plan !== undefined &&
+      plan.length > 0 &&
+      (extra.length > 0 || !isIdentityPlan(plan, pageCount));
+
+    if (rebuilding && plan) {
+      onProgress({ fraction: 0.3, stepKey: "progress.arrangingPages" });
+      const rebuilt = await applyPagePlan(doc, {
+        plan,
+        extra,
+        imports: options.imports ?? {},
+      });
+      doc = rebuilt.document;
+      warnings.push(...rebuilt.warnings);
+
+      if (Object.keys(values).length > 0 && !flatten) {
+        warnings.push("warnings.formLostOnReorder");
+      }
       throwIfAborted(signal);
     }
 
     if (items.length > 0) {
       const overlay = await applyOverlay(doc, items, (fraction) => {
         onProgress({
-          fraction: 0.3 + fraction * 0.45,
+          fraction: 0.45 + fraction * 0.4,
           stepKey: "progress.placingItems",
         });
       });
@@ -75,17 +101,6 @@ const editPdf: Processor<EditPdfOptions> = defineProcessor<EditPdfOptions>({
       if (items.some((item) => item.kind === "replace")) {
         warnings.push("warnings.replacedTextStillInFile");
       }
-    }
-
-    if (plan && plan.length > 0 && !isIdentityPlan(plan, pageCount)) {
-      onProgress({ fraction: 0.8, stepKey: "progress.arrangingPages" });
-      // Only now, and only when it actually changes something: the rebuild
-      // costs the document its form and its links.
-      doc = await applyPagePlan(doc, plan);
-      if (Object.keys(values).length > 0 && !flatten) {
-        warnings.push("warnings.formLostOnReorder");
-      }
-      throwIfAborted(signal);
     }
 
     onProgress({ fraction: 0.9, stepKey: "progress.writingOutput" });

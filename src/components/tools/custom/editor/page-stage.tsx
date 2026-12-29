@@ -17,7 +17,7 @@ import {
   type EditorMode,
   type Palette,
 } from "./model";
-import type { PdfDoc } from "./use-pdf-doc";
+import type { ResolvedPage } from "./resolve-page";
 
 /**
  * The page under the cursor: the rendered canvas, the annotations on top of
@@ -37,7 +37,7 @@ import type { PdfDoc } from "./use-pdf-doc";
  */
 
 export function PageStage({
-  pdf,
+  page,
   sourcePage,
   rotation,
   zoom,
@@ -56,8 +56,9 @@ export function PageStage({
   gestureFor,
   onRemove,
 }: {
-  pdf: PdfDoc;
-  /** Index in the ORIGINAL document. */
+  /** Which document and page to draw, already resolved. */
+  page: ResolvedPage | null;
+  /** Index in the editor's SOURCE list - the key annotations are held by. */
   sourcePage: number;
   rotation: PageRotation;
   zoom: number;
@@ -97,9 +98,16 @@ export function PageStage({
   const [scanned, setScanned] = useState<{ page: number; runs: TextRun[] } | null>(
     null,
   );
-  const runs = scanned?.page === sourcePage ? scanned.runs : null;
+  /*
+   * A blank sheet has no text layer to read, so it reports "none found"
+   * without a scan. DERIVED rather than written into `scanned` from an
+   * effect: a synchronous setState in an effect costs a cascading render,
+   * and this is a fact about the page, not a result to remember.
+   */
+  const scannedRuns = scanned?.page === sourcePage ? scanned.runs : null;
 
-  const size = pdf.sizes[sourcePage];
+  const size = page?.size;
+  const renderable = page?.kind === "render" ? page : null;
 
   // Measure the column rather than guessing: the editor sits in a responsive
   // grid and is the full width of a phone.
@@ -128,19 +136,21 @@ export function PageStage({
   // `painted` is a key rather than a boolean so the spinner is up for exactly
   // as long as the canvas is stale, with no setState at the top of an effect.
   const key = `${sourcePage}:${Math.round(naturalWidth)}`;
-  const rendering = painted !== key;
+  // A blank sheet is never "still rendering": there is nothing to raster.
+  const rendering = renderable !== null && painted !== key;
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || pdf.status !== "ready" || naturalWidth <= 0) return;
+    if (!canvas || naturalWidth <= 0 || !renderable) return;
+
     let cancelled = false;
-    void pdf.render(sourcePage, canvas, naturalWidth).then(() => {
+    void renderable.source.render(renderable.page, canvas, naturalWidth).then(() => {
       if (!cancelled) setPainted(`${sourcePage}:${Math.round(naturalWidth)}`);
     });
     return () => {
       cancelled = true;
     };
-  }, [pdf, sourcePage, naturalWidth]);
+  }, [renderable, sourcePage, naturalWidth]);
 
   /*
    * Read the text layer lazily: only once the user asks to edit text, and
@@ -148,17 +158,17 @@ export function PageStage({
    * parse every page's text on open, for a feature most visitors never touch.
    */
   useEffect(() => {
-    if (mode !== "editText" || pdf.status !== "ready") return;
+    if (mode !== "editText" || !renderable) return;
     if (scanned?.page === sourcePage) return;
 
     let cancelled = false;
-    void pdf.textRuns(sourcePage).then((found) => {
+    void renderable.source.textRuns(renderable.page).then((found) => {
       if (!cancelled) setScanned({ page: sourcePage, runs: found });
     });
     return () => {
       cancelled = true;
     };
-  }, [mode, pdf, sourcePage, scanned]);
+  }, [mode, renderable, sourcePage, scanned]);
 
   /**
    * The ink and paper colours behind one run, read off the rendered canvas.
@@ -272,12 +282,20 @@ export function PageStage({
     }
 
     if (rect.width < 0.01 || rect.height < 0.005) return;
-    if (mode === "highlight" || mode === "rect" || mode === "ellipse") {
+    if (
+      mode === "highlight" ||
+      mode === "rect" ||
+      mode === "ellipse" ||
+      mode === "link"
+    ) {
       onCreate(itemFromDrag(mode, rect, sourcePage, palette));
     }
   }
 
   /* The live stroke, or the straight line being dragged out. */
+  /* `[]` for a page with nothing to read; `null` while a scan is running. */
+  const runs = renderable ? scannedRuns : [];
+
   const preview: InkStroke | null =
     stroke && stroke.length > 1
       ? stroke
@@ -285,7 +303,7 @@ export function PageStage({
         ? lineStroke(band)
         : null;
 
-  if (pdf.status === "error") return null;
+
 
   return (
     <div ref={containerRef} className="w-full">

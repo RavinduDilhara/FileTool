@@ -16,6 +16,12 @@
  *   5. pages can be reordered, and an annotation stays with its own page
  *   6. undo really walks an edit back
  *   7. a line of the document's OWN text can be retyped
+ *   8. ink and paper colours are read off a tinted page
+ *   9. a blank page can be inserted
+ *  10. pages can be pulled in from a second PDF
+ *  11. a clickable link annotation reaches the output
+ *  12. search finds text and jumps to the page it is on
+ *  13. keyboard shortcuts undo and delete
  */
 import { chromium } from "playwright";
 import { createServer } from "node:http";
@@ -63,6 +69,14 @@ const applicant = doc.getForm().createTextField("applicant.name");
 applicant.addToPage(doc.getPages()[0], { x: 20, y: 300, width: 220, height: 20, font });
 const srcPath = join(dir, "contract.pdf");
 await writeFile(srcPath, await doc.save());
+
+// A second document, to pull pages out of.
+const annex = await PDFDocument.create();
+const annexFont = await annex.embedFont(StandardFonts.Helvetica);
+annex.addPage([400, 560]).drawText("ANNEXA", { x: 40, y: 470, size: 22, font: annexFont });
+annex.addPage([400, 560]).drawText("ANNEXB", { x: 40, y: 470, size: 22, font: annexFont });
+const annexPath = join(dir, "annex.pdf");
+await writeFile(annexPath, await annex.save());
 
 const browser = await chromium.launch();
 const errors = [];
@@ -335,6 +349,116 @@ async function stage(page) {
   await page.close();
 }
 
+// ======================= 9. insert a blank page ==========================
+{
+  const page = await open();
+  await page.getByRole("button", { name: /^add pages$/i }).click();
+  await page.getByRole("menuitem", { name: /blank page/i }).click();
+  await page.waitForTimeout(500);
+
+  const bytes = await convert(page);
+  const pages = await textPerPage(bytes);
+  results.blank = { count: pages.length, pages };
+  await page.close();
+}
+
+// ======================= 10. pages from another PDF ======================
+{
+  const page = await open();
+  await page.getByRole("button", { name: /^add pages$/i }).click();
+  const [chooser] = await Promise.all([
+    page.waitForEvent("filechooser"),
+    page.getByRole("menuitem", { name: /another pdf/i }).click(),
+  ]);
+  await chooser.setFiles(annexPath);
+  await page.waitForTimeout(1500);
+
+  const bytes = await convert(page);
+  results.insert = await textPerPage(bytes);
+  await page.close();
+}
+
+// ======================= 11. a clickable link ============================
+{
+  const page = await open();
+  await page.getByRole("button", { name: "Link", exact: true }).click();
+
+  const box = await stage(page);
+  await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.5);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.54);
+  await page.mouse.up();
+
+  const url = page.getByLabel(/web address/i);
+  await url.waitFor({ timeout: 10000 });
+  await url.fill("https://example.com/terms");
+
+  const bytes = await convert(page);
+  /*
+   * Read the annotation the way a VIEWER does, with pdf.js. A link that is
+   * drawn but not registered as an annotation looks identical on screen and
+   * does nothing when clicked, so a byte-length check would prove nothing -
+   * and grepping the raw file for the address fails anyway, because object
+   * streams are compressed.
+   */
+  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const task = pdfjs.getDocument({ data: new Uint8Array(bytes) });
+  const parsed = await task.promise;
+  const annotations = await (await parsed.getPage(1)).getAnnotations();
+  const links = annotations.filter((a) => a.subtype === "Link");
+  results.link = { links: links.length, url: links[0]?.url ?? null };
+  await task.destroy();
+  await page.close();
+}
+
+// ======================= 12. search ======================================
+{
+  const page = await open();
+  await page.getByRole("button", { name: /^search$/i }).click();
+  const field = page.getByRole("searchbox", { name: /^search$/i });
+  await field.fill("ORIGINAL2");
+  await field.press("Enter");
+  await page.waitForTimeout(2500);
+
+  results.search = {
+    label: await page.getByText(/^\d+ of \d+$/).first().textContent(),
+    // Searching jumps to the page the match is on.
+    onPage: await page.getByText(/^Page 3 of 3$/).count(),
+  };
+  await page.close();
+}
+
+// ======================= 13. keyboard shortcuts ==========================
+{
+  const page = await open();
+  await page.getByRole("button", { name: "Add text", exact: true }).click();
+  const box = await stage(page);
+  await page.mouse.click(box.x + box.width * 0.3, box.y + box.height * 0.4);
+  await page.waitForTimeout(200);
+  const added = await page.locator('[role="group"]').count();
+
+  await page.keyboard.press("Control+z");
+  await page.waitForTimeout(200);
+  const afterUndo = await page.locator('[role="group"]').count();
+
+  await page.keyboard.press("Control+Shift+z");
+  await page.waitForTimeout(200);
+  const afterRedo = await page.locator('[role="group"]').count();
+
+  // Delete removes the selected item. Click it first to be sure of selection.
+  await page.locator('[role="group"]').first().click();
+  await page.keyboard.press("Delete");
+  await page.waitForTimeout(200);
+
+  results.keys = {
+    added,
+    afterUndo,
+    afterRedo,
+    afterDelete: await page.locator('[role="group"]').count(),
+  };
+  await page.close();
+}
+
 console.log("\n=== add text   ", JSON.stringify(results.text));
 console.log("=== ink        ", JSON.stringify(results.ink));
 console.log("=== drag       ", JSON.stringify(results.drag));
@@ -343,6 +467,11 @@ console.log("=== reorder    ", JSON.stringify(results.reorder));
 console.log("=== undo       ", JSON.stringify(results.undo));
 console.log("=== edit text  ", JSON.stringify(results.editText));
 console.log("=== colours    ", JSON.stringify(results.colours));
+console.log("=== blank page ", JSON.stringify(results.blank));
+console.log("=== insert     ", JSON.stringify(results.insert));
+console.log("=== link       ", JSON.stringify(results.link));
+console.log("=== search     ", JSON.stringify(results.search));
+console.log("=== shortcuts  ", JSON.stringify(results.keys));
 console.log("=== page errors:", errors.length ? errors.join(" | ") : "(none)");
 
 await browser.close();
@@ -376,6 +505,19 @@ const checks = {
   "the user was warned the original remains": results.editText?.warned === true,
   "the amber background was sampled": nearHex(results.colours?.background, "#fef3c7"),
   "the dark red ink was sampled": nearHex(results.colours?.text, "#b91c1c"),
+  "a blank page was inserted": results.blank?.count === 4,
+  "the blank page is actually blank": results.blank?.pages?.[1] === "",
+  "the original pages survived the insert": results.blank?.pages?.[0] === "ORIGINAL0",
+  "pages came in from the second PDF": /ANNEXA/.test(results.insert?.join(" ") ?? ""),
+  "both of its pages came in": /ANNEXB/.test(results.insert?.join(" ") ?? ""),
+  "the second PDF did not replace the first": /ORIGINAL0/.test(results.insert?.join(" ") ?? ""),
+  "a link annotation was registered": results.link?.links === 1,
+  "a viewer sees the right address": /example\.com\/terms/.test(results.link?.url ?? ""),
+  "search found the match": results.search?.label === "1 of 1",
+  "search jumped to its page": (results.search?.onPage ?? 0) > 0,
+  "ctrl+z undid the edit": results.keys?.afterUndo === results.keys?.added - 1,
+  "ctrl+shift+z redid it": results.keys?.afterRedo === results.keys?.added,
+  "delete removed the selection": results.keys?.afterDelete === 0,
   "no page errors": errors.length === 0,
 };
 

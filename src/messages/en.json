@@ -77,7 +77,8 @@
     "clear": "Clear",
     "text": "Text",
     "fontSize": "Size",
-    "close": "Close"
+    "close": "Close",
+    "print": "Print"
   },
   "progress": {
     "readingFile": "Reading file…",
@@ -261,7 +262,7 @@
     },
     "pdfEditor": {
       "title": "How to edit a PDF",
-      "body": "Choose your file and it opens in your browser — nothing is uploaded. Pick a tool from the strip: click Edit text and then any line to retype what the document already says, type new text, draw with the pen, highlight a passage, drop a note or a stamp, or draw your signature once and place it. Use the page rail to reorder, rotate, duplicate or delete pages, and the Form fields tab to fill in anything the document asks for. Undo takes back any step. Press Convert to download the edited PDF."
+      "body": "Choose your file and it opens in your browser — nothing is uploaded. Pick a tool from the strip: click Edit text and then any line to retype what the document already says, type new text, draw with the pen, highlight a passage, drop a note, a stamp or a clickable link, or draw your signature once and place it. Add pages inserts a blank sheet or the pages of another PDF, and the page rail reorders, rotates, duplicates and deletes them. The Form fields tab fills in anything the document asks for, and Search finds any wording in it. Ctrl+Z takes back any step. Press Convert to download or print the edited PDF."
     }
   },
   "warnings": {
@@ -279,7 +280,9 @@
     "overlayTextFailed": "Some text could not be added — it may contain unsupported characters.",
     "overlayShapeFailed": "A shape could not be drawn and was skipped.",
     "formLostOnReorder": "Pages were reordered, so the form is no longer interactive. Tick “Flatten” to lock your answers into the page.",
-    "replacedTextStillInFile": "The text you replaced is covered over, not removed — the original is still inside the file and can be found by a text search. Do not use this to hide confidential information."
+    "replacedTextStillInFile": "The text you replaced is covered over, not removed — the original is still inside the file and can be found by a text search. Do not use this to hide confidential information.",
+    "overlayLinkFailed": "A link could not be added and was skipped.",
+    "importedPageMissing": "A page you inserted from another PDF could not be read and was left out."
   },
   "errors": {
     "noFileSelected": "Select a file to continue.",
@@ -606,6 +609,19 @@
     "noTextLayer": "This page has no text layer — it is a scan or an image. Cover it with a white rectangle and add your own text instead.",
     "background": "Patch colour",
     "revert": "Revert",
-    "replacesOriginal": "Replaces"
+    "replacesOriginal": "Replaces",
+    "link": "Link",
+    "url": "Web address",
+    "urlPlaceholder": "https://example.com",
+    "underline": "Underline",
+    "urlMissing": "Add an address, or this box will not be clickable.",
+    "addPages": "Add pages",
+    "addBlankPage": "Blank page",
+    "addFromFile": "Pages from another PDF…",
+    "search": "Search",
+    "searchPlaceholder": "Find in document",
+    "searching": "Searching…",
+    "searchResults": "{position} of {total}",
+    "searchNone": "No matches"
   }
 }

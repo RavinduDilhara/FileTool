@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronUp, ChevronDown, Copy, RotateCw, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { PagePlan } from "@/types/pdf-edit";
-import type { PdfDoc } from "./use-pdf-doc";
+import type { PageResolver, ResolvedPage } from "./resolve-page";
 
 /**
  * The page rail: every OUTPUT page as a thumbnail, reorderable, rotatable and
@@ -17,7 +17,7 @@ import type { PdfDoc } from "./use-pdf-doc";
  */
 
 export function PageRail({
-  pdf,
+  resolve,
   plan,
   current,
   disabled,
@@ -28,7 +28,7 @@ export function PageRail({
   onDuplicate,
   onDelete,
 }: {
-  pdf: PdfDoc;
+  resolve: PageResolver;
   plan: PagePlan;
   /** Index into `plan`, not into the original document. */
   current: number;
@@ -93,7 +93,11 @@ export function PageRail({
             aria-label={labels.page(index + 1)}
             aria-current={index === current}
           >
-            <Thumbnail pdf={pdf} source={entry.source} rotate={entry.rotate} />
+            <Thumbnail
+              page={resolve(entry.source)}
+              rotate={entry.rotate}
+              id={`${entry.source}`}
+            />
             <span className="mt-1 block text-center text-xs font-semibold text-slate-500">
               {index + 1}
             </span>
@@ -179,42 +183,51 @@ function RailButton({
 
 /** A thumbnail is rendered once at a fixed width and then left alone. */
 function Thumbnail({
-  pdf,
-  source,
+  page,
   rotate,
+  id,
 }: {
-  pdf: PdfDoc;
-  source: number;
+  page: ResolvedPage | null;
   rotate: number;
+  /** Changes when the entry points somewhere else, forcing a repaint. */
+  id: string;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const size = pdf.sizes[source];
-  const aspect = size ? size.width / size.height : 0.707;
+  const size = page?.size;
+  const aspect = size && size.height > 0 ? size.width / size.height : 0.707;
   const quarter = rotate % 180 !== 0;
+  const renderable = page?.kind === "render" ? page : null;
 
   useEffect(() => {
     const canvas = ref.current;
-    if (!canvas || pdf.status !== "ready") return;
-    void pdf.render(source, canvas, THUMB_WIDTH);
-  }, [pdf, source]);
+    if (!canvas || !renderable) return;
+    void renderable.source.render(renderable.page, canvas, THUMB_WIDTH);
+  }, [renderable, id]);
 
   return (
     <span
       className="flex items-center justify-center overflow-hidden rounded-md bg-slate-100"
       style={{ aspectRatio: quarter ? 1 / aspect : aspect }}
     >
-      <canvas
-        ref={ref}
-        aria-hidden
-        // Rotation is previewed with a transform rather than re-rendered:
-        // turning a page must not cost a full re-raster of its thumbnail.
-        style={{
-          transform: `rotate(${rotate}deg)`,
-          width: quarter ? undefined : "100%",
-          height: quarter ? "100%" : undefined,
-          aspectRatio: aspect,
-        }}
-      />
+      {renderable ? (
+        <canvas
+          ref={ref}
+          aria-hidden
+          // Rotation is previewed with a transform rather than re-rendered:
+          // turning a page must not cost a full re-raster of its thumbnail.
+          style={{
+            transform: `rotate(${rotate}deg)`,
+            width: quarter ? undefined : "100%",
+            height: quarter ? "100%" : undefined,
+            aspectRatio: aspect,
+          }}
+        />
+      ) : (
+        <span
+          aria-hidden
+          className="block size-full bg-white shadow-inner ring-1 ring-inset ring-slate-200"
+        />
+      )}
     </span>
   );
 }

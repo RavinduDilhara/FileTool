@@ -250,6 +250,17 @@ export function ItemView({ item, scale }: { item: OverlayItem; scale: number }) 
         </div>
       );
 
+    case "link":
+      return (
+        <span
+          className="block size-full"
+          style={{
+            backgroundColor: `${item.color}1a`,
+            borderBottom: item.underline ? `1px solid ${item.color}` : "none",
+          }}
+        />
+      );
+
     case "highlight":
       return (
         <div

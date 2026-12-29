@@ -13,6 +13,7 @@ export type EditorMode =
   | "select"
   | "editText"
   | "text"
+  | "link"
   | "note"
   | "stamp"
   | "highlight"
@@ -23,6 +24,7 @@ export type EditorMode =
 
 /** Modes placed by dragging out a box, rather than by a single click. */
 export const DRAG_MODES = new Set<EditorMode>([
+  "link",
   "highlight",
   "rect",
   "ellipse",
@@ -131,7 +133,7 @@ export function itemFromClick(
 
 /** The item a rubber-band drag creates, once the pointer comes up. */
 export function itemFromDrag(
-  mode: "highlight" | "rect" | "ellipse",
+  mode: "highlight" | "rect" | "ellipse" | "link",
   rect: { x: number; y: number; width: number; height: number },
   page: number,
   palette: Palette,
@@ -140,6 +142,12 @@ export function itemFromDrag(
 
   if (mode === "highlight") {
     return { ...box, kind: "highlight", color: palette.color, opacity: 0.35 };
+  }
+
+  if (mode === "link") {
+    // Born with no address. The inspector asks for one the moment it is
+    // selected, which it is, because creating an item selects it.
+    return { ...box, kind: "link", url: "", color: "#2563eb", underline: true };
   }
 
   return {

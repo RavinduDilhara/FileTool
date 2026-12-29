@@ -77,7 +77,8 @@
     "clear": "Borrar",
     "text": "Texto",
     "fontSize": "Tamaño",
-    "close": "Cerrar"
+    "close": "Cerrar",
+    "print": "Imprimir"
   },
   "progress": {
     "readingFile": "Leyendo el archivo…",
@@ -261,7 +262,7 @@
     },
     "pdfEditor": {
       "title": "Cómo editar un PDF",
-      "body": "Elija su archivo y se abrirá en su navegador — no se sube nada. Tome una herramienta de la barra: con «Editar texto» haga clic en cualquier línea para reescribir lo que el documento ya dice; también puede escribir texto nuevo, dibujar con el lápiz, resaltar un párrafo, poner una nota o un sello, o dibujar su firma una vez y colocarla. El panel de páginas sirve para reordenar, girar, duplicar o eliminar páginas, y la pestaña «Campos del formulario» para rellenar lo que pida el documento. Deshacer retira cualquier paso. Pulse Convertir para descargar el PDF editado."
+      "body": "Elija su archivo y se abrirá en su navegador — no se sube nada. Tome una herramienta de la barra: con «Editar texto» haga clic en cualquier línea para reescribir lo que el documento ya dice; también puede escribir texto nuevo, dibujar con el lápiz, resaltar un párrafo, poner una nota, un sello o un enlace pulsable, o dibujar su firma una vez y colocarla. «Añadir páginas» inserta una hoja en blanco o las páginas de otro PDF, y el panel de páginas sirve para reordenarlas, girarlas, duplicarlas y eliminarlas. La pestaña «Campos del formulario» rellena lo que pida el documento, y la búsqueda encuentra cualquier texto. Ctrl+Z retira cualquier paso. Pulse Convertir para descargar o imprimir el PDF editado."
     }
   },
   "warnings": {
@@ -279,7 +280,9 @@
     "overlayTextFailed": "No se pudo añadir parte del texto: puede contener caracteres no admitidos.",
     "overlayShapeFailed": "No se pudo dibujar una forma y se omitió.",
     "formLostOnReorder": "Se reordenaron las páginas, por lo que el formulario ya no es rellenable. Marque «Aplanar» para fijar sus respuestas en la página.",
-    "replacedTextStillInFile": "El texto sustituido queda cubierto, no eliminado — el original sigue dentro del archivo y una búsqueda de texto lo encuentra. No use esto para ocultar información confidencial."
+    "replacedTextStillInFile": "El texto sustituido queda cubierto, no eliminado — el original sigue dentro del archivo y una búsqueda de texto lo encuentra. No use esto para ocultar información confidencial.",
+    "overlayLinkFailed": "No se pudo añadir un enlace y se omitió.",
+    "importedPageMissing": "No se pudo leer una página insertada desde otro PDF y se omitió."
   },
   "errors": {
     "noFileSelected": "Selecciona un archivo para continuar.",
@@ -606,6 +609,19 @@
     "noTextLayer": "Esta página no tiene capa de texto — es un escaneo o una imagen. Cúbrala con un rectángulo blanco y añada su propio texto.",
     "background": "Color del parche",
     "revert": "Revertir",
-    "replacesOriginal": "Sustituye a"
+    "replacesOriginal": "Sustituye a",
+    "link": "Enlace",
+    "url": "Dirección web",
+    "urlPlaceholder": "https://ejemplo.es",
+    "underline": "Subrayar",
+    "urlMissing": "Añada una dirección o el recuadro no se podrá pulsar.",
+    "addPages": "Añadir páginas",
+    "addBlankPage": "Página en blanco",
+    "addFromFile": "Páginas de otro PDF…",
+    "search": "Buscar",
+    "searchPlaceholder": "Buscar en el documento",
+    "searching": "Buscando…",
+    "searchResults": "{position} de {total}",
+    "searchNone": "Sin resultados"
   }
 }

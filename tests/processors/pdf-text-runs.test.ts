@@ -222,6 +222,38 @@ describe("groupIntoLines", () => {
     expect(groupIntoLines([run({ id: "a", text: "   " })])).toEqual([]);
   });
 
+  /*
+   * The receipt bug. pdf.js emits a synthetic " " item for the gap between a
+   * table's two columns - one space character, but a box as wide as the gap.
+   * Merging through it produced "Date paid September 30, 2026" in a single
+   * box, and retyping that drew the value hard against its label.
+   *
+   * The geometry here is what pdf.js actually reported for an 8pt two-column
+   * row on A4, captured rather than invented.
+   */
+  it("does not let a whitespace run glue two columns together", () => {
+    const row = { y: 0.0945, height: 0.0088, baseline: 0.75, size: 8 };
+    const lines = groupIntoLines([
+      run({ ...row, id: "label", x: 0.121, width: 0.0605, text: "Date paid" }),
+      run({ ...row, id: "gap", x: 0.1814, width: 0.0873, text: " " }),
+      run({ ...row, id: "value", x: 0.2688, width: 0.1218, text: "September 30, 2026" }),
+    ]);
+
+    expect(lines.map((line) => line.text)).toEqual(["Date paid", "September 30, 2026"]);
+    // The value keeps its own column position, so a replacement lands there.
+    close(lines[1]!.x, 0.2688, 1e-9);
+  });
+
+  it("still joins words a narrow whitespace run separates", () => {
+    const row = { y: 0.0945, height: 0.01, baseline: 0.75, size: 8 };
+    const lines = groupIntoLines([
+      run({ ...row, id: "a", x: 0.1, width: 0.05, text: "Amount" }),
+      run({ ...row, id: "gap", x: 0.15, width: 0.004, text: " " }),
+      run({ ...row, id: "b", x: 0.154, width: 0.03, text: "paid" }),
+    ]);
+    expect(lines.map((line) => line.text)).toEqual(["Amount paid"]);
+  });
+
   it("returns nothing for a page with no text layer", () => {
     expect(groupIntoLines([])).toEqual([]);
   });
@@ -314,5 +346,65 @@ describe("sampleColours", () => {
 
   it("returns a readable default for no pixels at all", () => {
     expect(sampleColours([])).toEqual({ text: "#000000", background: "#ffffff" });
+  });
+});
+
+/* ------------------------------------------------------------------ */
+
+/**
+ * The same case again, but through real pdf.js rather than captured numbers.
+ *
+ * The unit test above asserts the fix; this one asserts the premise - that
+ * pdf.js really does hand back a one-space item spanning a whole column gap.
+ * If a future version stops doing that, or starts doing something else, this
+ * is what says so.
+ */
+describe("a two-column row, end to end", () => {
+  it("reads as two editable boxes, not one collapsed line", async () => {
+    const { PDFDocument, StandardFonts, rgb } = await import("pdf-lib");
+    const doc = await PDFDocument.create();
+    const page = doc.addPage([595.28, 841.89]);
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    page.drawText("Date paid", { x: 72, y: 760, size: 8, font, color: rgb(0, 0, 0) });
+    page.drawText("September 30, 2026", { x: 160, y: 760, size: 8, font, color: rgb(0, 0, 0) });
+
+    const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+    const task = pdfjs.getDocument({ data: new Uint8Array(await doc.save()) });
+    const loaded = await task.promise;
+    const proxy = await loaded.getPage(1);
+    const viewport = proxy.getViewport({ scale: 1 });
+    const content = await proxy.getTextContent();
+
+    const scanned: TextRun[] = [];
+    for (const [index, item] of content.items.entries()) {
+      if (!("str" in item) || item.str.length === 0) continue;
+      const style = content.styles[item.fontName] as
+        | { fontFamily?: string; ascent?: number; descent?: number }
+        | undefined;
+      const geometry = runGeometry(
+        combineTransforms(viewport.transform, item.transform),
+        item.width,
+        style,
+        { width: viewport.width, height: viewport.height, scale: 1 },
+      );
+      if (!geometry) continue;
+      scanned.push({
+        id: `run-${index}`,
+        text: item.str,
+        ...geometry,
+        ...classifyFont(style?.fontFamily, undefined),
+      });
+    }
+    await task.destroy();
+
+    // The premise: a space-only item wider than either word around it.
+    const carrier = scanned.find((item) => item.text.trim().length === 0);
+    expect(carrier, "pdf.js no longer emits a gap item").toBeDefined();
+    expect(carrier!.width).toBeGreaterThan(0.05);
+
+    expect(groupIntoLines(scanned).map((line) => line.text)).toEqual([
+      "Date paid",
+      "September 30, 2026",
+    ]);
   });
 });

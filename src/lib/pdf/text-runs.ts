@@ -139,9 +139,17 @@ export function classifyFont(
  * word in the middle of a sentence therefore stays its own chunk - which is
  * the right call, because the replacement can only carry ONE weight, and
  * flattening the sentence would quietly un-bold it.
+ *
+ * Whitespace-only runs are dropped BEFORE any merging, not after. pdf.js
+ * synthesises one of them for the gap between two columns: a single space
+ * character whose box is as wide as the whole gap. Letting it act as glue
+ * merged a laid-out table row - `Date paid` ... `September 30, 2026` - into
+ * one box holding a single space, so retyping it dragged the value column
+ * back against its label. Dropping them first leaves the real gap visible to
+ * `mergeable`, which then reads it for what it is: a column boundary.
  */
 export function groupIntoLines(runs: TextRun[]): TextRun[] {
-  const sorted = [...runs].sort((p, q) => {
+  const sorted = runs.filter((run) => run.text.trim().length > 0).sort((p, q) => {
     const byLine = baselineOf(p) - baselineOf(q);
     return Math.abs(byLine) > p.height * 0.3 ? byLine : p.x - q.x;
   });

@@ -2,6 +2,7 @@ import {
   degrees,
   rgb,
   LineCapStyle,
+  PDFString,
   StandardFonts,
   type PDFDocument,
   type PDFFont,
@@ -140,6 +141,9 @@ export async function applyOverlay(
         case "ink":
           drawInk(page, item, box);
           break;
+        case "link":
+          drawLink(doc, page, item, box);
+          break;
       }
     } catch {
       warnings.push(warningFor(item.kind));
@@ -153,7 +157,9 @@ export async function applyOverlay(
 function warningFor(kind: OverlayItem["kind"]): string {
   return kind === "image"
     ? "warnings.overlayImageFailed"
-    : kind === "text" || kind === "note" || kind === "replace"
+    : kind === "link"
+      ? "warnings.overlayLinkFailed"
+      : kind === "text" || kind === "note" || kind === "replace"
       ? "warnings.overlayTextFailed"
       : "warnings.overlayShapeFailed";
 }
@@ -418,6 +424,65 @@ function drawInk(
       previous = next;
     }
   }
+}
+
+/**
+ * A clickable link.
+ *
+ * pdf-lib has no helper for this, so the annotation dictionary is built by
+ * hand and registered on the page. /Rect is in USER space and axis-aligned -
+ * there is no rotation to apply to it, which is why the corners are mapped
+ * point-wise rather than through `placeOnPage`'s pre-rotated placement.
+ *
+ * /Border is zeroed because viewers draw an ugly black frame otherwise; the
+ * visible cue, if the user wants one, is the underline we draw ourselves.
+ */
+function drawLink(
+  doc: PDFDocument,
+  page: PDFPage,
+  item: Extract<OverlayItem, { kind: "link" }>,
+  box: PageBox,
+) {
+  const url = item.url.trim();
+
+  if (item.underline) {
+    const left = localPointOnPage({ x: 0, y: 1 }, item, box);
+    const right = localPointOnPage({ x: 1, y: 1 }, item, box);
+    page.drawLine({
+      start: left,
+      end: right,
+      thickness: 0.75,
+      color: colour(item.color),
+      lineCap: LineCapStyle.Butt,
+    });
+  }
+
+  if (url.length === 0) return;
+
+  // The two opposite corners, mapped individually: /Rect is axis-aligned in
+  // user space whatever the page's rotation happens to be.
+  const a = localPointOnPage({ x: 0, y: 0 }, item, box);
+  const b = localPointOnPage({ x: 1, y: 1 }, item, box);
+
+  const annotation = doc.context.obj({
+    Type: "Annot",
+    Subtype: "Link",
+    Rect: [
+      Math.min(a.x, b.x),
+      Math.min(a.y, b.y),
+      Math.max(a.x, b.x),
+      Math.max(a.y, b.y),
+    ],
+    Border: [0, 0, 0],
+    F: 4, // Print: the annotation is part of the document, not a comment.
+    A: {
+      Type: "Action",
+      S: "URI",
+      URI: PDFString.of(url),
+    },
+  });
+
+  page.node.addAnnot(doc.context.register(annotation));
 }
 
 /** Where a line of `width` starts inside a box of `total`. */

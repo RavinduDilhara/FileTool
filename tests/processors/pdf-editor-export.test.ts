@@ -43,6 +43,23 @@ async function textPerPage(bytes: Uint8Array): Promise<string[]> {
   return pages;
 }
 
+/**
+ * `applyPagePlan`, unwrapped.
+ *
+ * It returns warnings alongside the document because an imported page that
+ * cannot be read must not take the whole export down with it. Every test
+ * below but the import ones expects a clean run, so asserting that here
+ * keeps a silently-dropped page from passing as a success.
+ */
+async function planned(
+  source: PDFDocument,
+  input: Parameters<typeof applyPagePlan>[1],
+): Promise<PDFDocument> {
+  const { document, warnings } = await applyPagePlan(source, input);
+  expect(warnings).toEqual([]);
+  return document;
+}
+
 async function rotations(bytes: Uint8Array): Promise<number[]> {
   const doc = await PDFDocument.load(bytes);
   return doc.getPages().map((page) => page.getRotation().angle);
@@ -55,7 +72,7 @@ async function rotations(bytes: Uint8Array): Promise<number[]> {
 describe("applyPagePlan", () => {
   it("leaves an identity plan byte-for-byte equivalent in page order", async () => {
     const source = await loadForEditing(await numbered(3));
-    const output = await applyPagePlan(source, identityPlan(3));
+    const output = await planned(source, identityPlan(3));
     expect(await textPerPage(await output.save())).toEqual([
       "ORIGINAL0",
       "ORIGINAL1",
@@ -65,7 +82,7 @@ describe("applyPagePlan", () => {
 
   it("reorders pages", async () => {
     const source = await loadForEditing(await numbered(3));
-    const output = await applyPagePlan(source, movePage(identityPlan(3), 2, 0));
+    const output = await planned(source, movePage(identityPlan(3), 2, 0));
     expect(await textPerPage(await output.save())).toEqual([
       "ORIGINAL2",
       "ORIGINAL0",
@@ -79,7 +96,7 @@ describe("applyPagePlan", () => {
       { source: 3, rotate: 0 },
       { source: 0, rotate: 0 },
     ];
-    expect(await textPerPage(await (await applyPagePlan(source, plan)).save())).toEqual([
+    expect(await textPerPage(await (await planned(source, plan)).save())).toEqual([
       "ORIGINAL3",
       "ORIGINAL0",
     ]);
@@ -92,7 +109,7 @@ describe("applyPagePlan", () => {
       { source: 0, rotate: 90 },
       { source: 1, rotate: 0 },
     ];
-    const output = await applyPagePlan(source, plan);
+    const output = await planned(source, plan);
     const bytes = await output.save();
 
     expect(await textPerPage(bytes)).toEqual([
@@ -111,20 +128,20 @@ describe("applyPagePlan", () => {
    */
   it("adds its rotation to whatever the page already carried", async () => {
     const source = await loadForEditing(await numbered(1, 90));
-    const output = await applyPagePlan(source, rotatePage(identityPlan(1), 0, 90));
+    const output = await planned(source, rotatePage(identityPlan(1), 0, 90));
     expect(await rotations(await output.save())).toEqual([180]);
   });
 
   it("wraps a full turn back to zero", async () => {
     const source = await loadForEditing(await numbered(1, 270));
-    const output = await applyPagePlan(source, rotatePage(identityPlan(1), 0, 90));
+    const output = await planned(source, rotatePage(identityPlan(1), 0, 90));
     expect(await rotations(await output.save())).toEqual([0]);
   });
 
   it("refuses a plan that would leave no pages", async () => {
     const source = await loadForEditing(await numbered(2));
     await expect(
-      applyPagePlan(source, [{ source: 9, rotate: 0 }]),
+      planned(source, [{ source: 9, rotate: 0 }]),
     ).rejects.toThrow("errors.noPagesLeft");
   });
 });
@@ -406,7 +423,7 @@ describe("fill, stamp, then rebuild", () => {
       },
     ]);
 
-    const output = await applyPagePlan(doc, movePage(identityPlan(2), 1, 0));
+    const output = await planned(doc, movePage(identityPlan(2), 1, 0));
     const pages = await textPerPage(await output.save());
 
     expect(pages[0]).toContain("ORIGINAL1");
@@ -425,7 +442,7 @@ describe("fill, stamp, then rebuild", () => {
     const warnings = fillFormIn(doc, { name: "ADA LOVELACE" }, true);
     expect(warnings).toEqual([]);
 
-    const output = await applyPagePlan(doc, movePage(identityPlan(2), 1, 0));
+    const output = await planned(doc, movePage(identityPlan(2), 1, 0));
     expect((await textPerPage(await output.save()))[1]).toContain("ADA LOVELACE");
   });
 
@@ -433,7 +450,7 @@ describe("fill, stamp, then rebuild", () => {
     const doc = await loadForEditing(await form());
     fillFormIn(doc, { name: "ADA LOVELACE" }, false);
 
-    const output = await applyPagePlan(doc, movePage(identityPlan(2), 1, 0));
+    const output = await planned(doc, movePage(identityPlan(2), 1, 0));
     const rebuilt = await PDFDocument.load(await output.save());
     expect(rebuilt.getForm().getFields()).toEqual([]);
   });
@@ -630,5 +647,159 @@ describe("applyOverlay: replacements", () => {
     const text = (await textPerPage(await doc.save()))[0];
     expect(text).toContain("14 days");
     expect(text).toContain("30 days");
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* Pages that are not in the original document                         */
+/* ------------------------------------------------------------------ */
+
+describe("applyPagePlan: added pages", () => {
+  /** A second document, to lift pages out of. */
+  async function other(): Promise<Uint8Array> {
+    const doc = await PDFDocument.create();
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    doc.addPage([300, 500]).drawText("IMPORTED0", { x: 20, y: 400, size: 20, font });
+    doc.addPage([300, 500]).drawText("IMPORTED1", { x: 20, y: 400, size: 20, font });
+    return doc.save();
+  }
+
+  it("inserts a blank page at the position the plan gives it", async () => {
+    const source = await loadForEditing(await numbered(2));
+    const document = await planned(source, {
+      plan: [
+        { source: 0, rotate: 0 },
+        { source: 2, rotate: 0 },
+        { source: 1, rotate: 0 },
+      ],
+      extra: [{ kind: "blank", width: 400, height: 600 }],
+    });
+
+    expect(await textPerPage(await document.save())).toEqual([
+      "ORIGINAL0",
+      "",
+      "ORIGINAL1",
+    ]);
+  });
+
+  it("gives a blank page the size it was asked for", async () => {
+    const source = await loadForEditing(await numbered(1));
+    const document = await planned(source, {
+      plan: [
+        { source: 0, rotate: 0 },
+        { source: 1, rotate: 0 },
+      ],
+      extra: [{ kind: "blank", width: 200, height: 320 }],
+    });
+
+    const { width, height } = document.getPages()[1]!.getSize();
+    expect(Math.round(width)).toBe(200);
+    expect(Math.round(height)).toBe(320);
+  });
+
+  it("pulls a page out of another document", async () => {
+    const source = await loadForEditing(await numbered(1));
+    const document = await planned(source, {
+      plan: [
+        { source: 1, rotate: 0 },
+        { source: 0, rotate: 0 },
+      ],
+      extra: [{ kind: "import", doc: "a", page: 1 }],
+      imports: { a: await other() },
+    });
+
+    expect(await textPerPage(await document.save())).toEqual([
+      "IMPORTED1",
+      "ORIGINAL0",
+    ]);
+  });
+
+  it("parses an imported document once however many of its pages are used", async () => {
+    const source = await loadForEditing(await numbered(1));
+    const document = await planned(source, {
+      plan: [
+        { source: 0, rotate: 0 },
+        { source: 1, rotate: 0 },
+        { source: 2, rotate: 0 },
+      ],
+      extra: [
+        { kind: "import", doc: "a", page: 0 },
+        { kind: "import", doc: "a", page: 1 },
+      ],
+      imports: { a: await other() },
+    });
+
+    expect(await textPerPage(await document.save())).toEqual([
+      "ORIGINAL0",
+      "IMPORTED0",
+      "IMPORTED1",
+    ]);
+  });
+
+  it("rotates an added page like any other", async () => {
+    const source = await loadForEditing(await numbered(1));
+    const document = await planned(source, {
+      plan: [
+        { source: 0, rotate: 0 },
+        { source: 1, rotate: 90 },
+      ],
+      extra: [{ kind: "blank", width: 200, height: 320 }],
+    });
+
+    expect(await rotations(await document.save())).toEqual([0, 90]);
+  });
+
+  /*
+   * A dropped page must not take the export with it. The user has thirty
+   * other edits in that document, and "the file you imported was unreadable"
+   * is a warning, not a failure.
+   */
+  it("warns about an unreadable import and keeps the rest", async () => {
+    const source = await loadForEditing(await numbered(1));
+    const { document, warnings } = await applyPagePlan(source, {
+      plan: [
+        { source: 0, rotate: 0 },
+        { source: 1, rotate: 0 },
+      ],
+      extra: [{ kind: "import", doc: "a", page: 0 }],
+      imports: { a: new Uint8Array([1, 2, 3, 4]) },
+    });
+
+    expect(warnings).toEqual(["warnings.importedPageMissing"]);
+    expect(await textPerPage(await document.save())).toEqual(["ORIGINAL0"]);
+  });
+
+  it("warns when the imported page index is past the end", async () => {
+    const source = await loadForEditing(await numbered(1));
+    const { warnings } = await applyPagePlan(source, {
+      plan: [
+        { source: 0, rotate: 0 },
+        { source: 1, rotate: 0 },
+      ],
+      extra: [{ kind: "import", doc: "a", page: 9 }],
+      imports: { a: await other() },
+    });
+
+    expect(warnings).toEqual(["warnings.importedPageMissing"]);
+  });
+
+  it("refuses a plan whose every page failed to materialise", async () => {
+    const source = await loadForEditing(await numbered(1));
+    await expect(
+      applyPagePlan(source, {
+        plan: [{ source: 1, rotate: 0 }],
+        extra: [{ kind: "import", doc: "missing", page: 0 }],
+        imports: {},
+      }),
+    ).rejects.toThrow("errors.noPagesLeft");
+  });
+
+  it("still accepts a bare plan, with no added pages at all", async () => {
+    const source = await loadForEditing(await numbered(2));
+    const document = await planned(source, movePage(identityPlan(2), 1, 0));
+    expect(await textPerPage(await document.save())).toEqual([
+      "ORIGINAL1",
+      "ORIGINAL0",
+    ]);
   });
 });

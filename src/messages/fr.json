@@ -77,7 +77,8 @@
     "clear": "Effacer",
     "text": "Texte",
     "fontSize": "Taille",
-    "close": "Fermer"
+    "close": "Fermer",
+    "print": "Imprimer"
   },
   "progress": {
     "readingFile": "Lecture du fichier…",
@@ -261,7 +262,7 @@
     },
     "pdfEditor": {
       "title": "Comment modifier un PDF",
-      "body": "Choisissez votre fichier : il s’ouvre dans votre navigateur — rien n’est envoyé. Prenez un outil dans la barre : avec « Modifier le texte », cliquez sur une ligne pour retaper ce que le document dit déjà ; vous pouvez aussi saisir du texte, dessiner au stylo, surligner un passage, poser une note ou un tampon, ou dessiner votre signature une fois puis la placer. Le volet des pages sert à réorganiser, pivoter, dupliquer ou supprimer des pages, et l’onglet « Champs du formulaire » à remplir ce que le document demande. Annuler revient sur n’importe quelle étape. Appuyez sur Convertir pour télécharger le PDF modifié."
+      "body": "Choisissez votre fichier : il s’ouvre dans votre navigateur — rien n’est envoyé. Prenez un outil dans la barre : avec « Modifier le texte », cliquez sur une ligne pour retaper ce que le document dit déjà ; vous pouvez aussi saisir du texte, dessiner au stylo, surligner un passage, poser une note, un tampon ou un lien cliquable, ou dessiner votre signature une fois puis la placer. « Ajouter des pages » insère une page vierge ou les pages d’un autre PDF, et le volet des pages sert à les réorganiser, pivoter, dupliquer et supprimer. L’onglet « Champs du formulaire » remplit ce que le document demande, et la recherche retrouve n’importe quel libellé. Ctrl+Z revient sur n’importe quelle étape. Appuyez sur Convertir pour télécharger ou imprimer le PDF modifié."
     }
   },
   "warnings": {
@@ -279,7 +280,9 @@
     "overlayTextFailed": "Une partie du texte n’a pas pu être ajoutée : elle contient peut-être des caractères non pris en charge.",
     "overlayShapeFailed": "Une forme n’a pas pu être dessinée et a été ignorée.",
     "formLostOnReorder": "Les pages ont été réorganisées, le formulaire n’est donc plus interactif. Cochez « Aplatir » pour fixer vos réponses dans la page.",
-    "replacedTextStillInFile": "Le texte remplacé est recouvert, pas supprimé — l’original reste dans le fichier et une recherche de texte le retrouve. N’utilisez pas ceci pour masquer des informations confidentielles."
+    "replacedTextStillInFile": "Le texte remplacé est recouvert, pas supprimé — l’original reste dans le fichier et une recherche de texte le retrouve. N’utilisez pas ceci pour masquer des informations confidentielles.",
+    "overlayLinkFailed": "Un lien n’a pas pu être ajouté et a été ignoré.",
+    "importedPageMissing": "Une page insérée depuis un autre PDF n’a pas pu être lue et a été omise."
   },
   "errors": {
     "noFileSelected": "Sélectionnez un fichier pour continuer.",
@@ -606,6 +609,19 @@
     "noTextLayer": "Cette page n’a pas de couche de texte — c’est un scan ou une image. Couvrez-la d’un rectangle blanc et ajoutez votre propre texte.",
     "background": "Couleur du cache",
     "revert": "Rétablir",
-    "replacesOriginal": "Remplace"
+    "replacesOriginal": "Remplace",
+    "link": "Lien",
+    "url": "Adresse web",
+    "urlPlaceholder": "https://exemple.fr",
+    "underline": "Souligner",
+    "urlMissing": "Indiquez une adresse, sinon la zone ne sera pas cliquable.",
+    "addPages": "Ajouter des pages",
+    "addBlankPage": "Page vierge",
+    "addFromFile": "Pages d’un autre PDF…",
+    "search": "Rechercher",
+    "searchPlaceholder": "Rechercher dans le document",
+    "searching": "Recherche…",
+    "searchResults": "{position} sur {total}",
+    "searchNone": "Aucun résultat"
   }
 }

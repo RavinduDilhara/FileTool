@@ -77,7 +77,8 @@
     "clear": "Löschen",
     "text": "Text",
     "fontSize": "Größe",
-    "close": "Schließen"
+    "close": "Schließen",
+    "print": "Drucken"
   },
   "progress": {
     "readingFile": "Datei wird gelesen …",
@@ -261,7 +262,7 @@
     },
     "pdfEditor": {
       "title": "So bearbeiten Sie ein PDF",
-      "body": "Wählen Sie Ihre Datei; sie wird in Ihrem Browser geöffnet — nichts wird hochgeladen. Wählen Sie ein Werkzeug aus der Leiste: Mit „Text bearbeiten“ klicken Sie eine Zeile an und tippen neu, was dort steht; außerdem können Sie neuen Text setzen, mit dem Stift zeichnen, eine Passage markieren, eine Notiz oder einen Stempel setzen oder Ihre Unterschrift einmal zeichnen und platzieren. Über die Seitenleiste ordnen, drehen, duplizieren oder löschen Sie Seiten, und im Reiter „Formularfelder“ füllen Sie aus, was das Dokument verlangt. Rückgängig nimmt jeden Schritt zurück. Mit Konvertieren laden Sie das bearbeitete PDF herunter."
+      "body": "Wählen Sie Ihre Datei; sie wird in Ihrem Browser geöffnet — nichts wird hochgeladen. Wählen Sie ein Werkzeug aus der Leiste: Mit „Text bearbeiten“ klicken Sie eine Zeile an und tippen neu, was dort steht; außerdem können Sie neuen Text setzen, mit dem Stift zeichnen, eine Passage markieren, eine Notiz, einen Stempel oder einen anklickbaren Link setzen oder Ihre Unterschrift einmal zeichnen und platzieren. „Seiten hinzufügen“ fügt ein leeres Blatt oder die Seiten eines anderen PDFs ein; in der Seitenleiste ordnen, drehen, duplizieren und löschen Sie sie. Im Reiter „Formularfelder“ füllen Sie aus, was das Dokument verlangt, und mit der Suche finden Sie jede Formulierung darin. Strg+Z nimmt jeden Schritt zurück. Mit Konvertieren laden Sie das bearbeitete PDF herunter oder drucken es."
     }
   },
   "warnings": {
@@ -279,7 +280,9 @@
     "overlayTextFailed": "Etwas Text konnte nicht hinzugefügt werden – er enthält möglicherweise nicht unterstützte Zeichen.",
     "overlayShapeFailed": "Eine Form konnte nicht gezeichnet werden und wurde übersprungen.",
     "formLostOnReorder": "Die Seiten wurden neu angeordnet, daher ist das Formular nicht mehr ausfüllbar. Aktivieren Sie „Fixieren“, um Ihre Einträge fest in die Seite zu übernehmen.",
-    "replacedTextStillInFile": "Der ersetzte Text wird überdeckt, nicht entfernt — das Original steckt weiterhin in der Datei und ist per Textsuche auffindbar. Verbergen Sie damit keine vertraulichen Angaben."
+    "replacedTextStillInFile": "Der ersetzte Text wird überdeckt, nicht entfernt — das Original steckt weiterhin in der Datei und ist per Textsuche auffindbar. Verbergen Sie damit keine vertraulichen Angaben.",
+    "overlayLinkFailed": "Ein Link konnte nicht hinzugefügt werden und wurde übersprungen.",
+    "importedPageMissing": "Eine aus einem anderen PDF eingefügte Seite war nicht lesbar und wurde ausgelassen."
   },
   "errors": {
     "noFileSelected": "Wählen Sie eine Datei aus, um fortzufahren.",
@@ -606,6 +609,19 @@
     "noTextLayer": "Diese Seite hat keine Textebene — sie ist ein Scan oder ein Bild. Überdecken Sie sie mit einem weißen Rechteck und setzen Sie eigenen Text ein.",
     "background": "Abdeckfarbe",
     "revert": "Zurücksetzen",
-    "replacesOriginal": "Ersetzt"
+    "replacesOriginal": "Ersetzt",
+    "link": "Link",
+    "url": "Webadresse",
+    "urlPlaceholder": "https://beispiel.de",
+    "underline": "Unterstreichen",
+    "urlMissing": "Geben Sie eine Adresse an, sonst ist der Bereich nicht anklickbar.",
+    "addPages": "Seiten hinzufügen",
+    "addBlankPage": "Leere Seite",
+    "addFromFile": "Seiten aus einem anderen PDF …",
+    "search": "Suchen",
+    "searchPlaceholder": "Im Dokument suchen",
+    "searching": "Wird gesucht …",
+    "searchResults": "{position} von {total}",
+    "searchNone": "Keine Treffer"
   }
 }
